@@ -91,6 +91,12 @@ security in `docs/security/threat-model.md`, decisions in `docs/decisions/`.
   encrypted via `safeStorage` — **never add a plaintext fallback** (ADR-0008).
   Security posture (contextIsolation, sandbox, navigation lock) must never be
   weakened.
+- `apps/e2e` — Playwright browser E2E. Starts the real engine (fake Claude,
+  in-memory DB) serving the built web client; guests are plain browser
+  contexts, the host is a context with a **test-only** stand-in for the desktop
+  preload bridge that records calls (so tests assert `applyWrite` happens only
+  after approval). The stub grants nothing server-side — roles still come from
+  engine-issued session tokens. Never import it from shipped code.
 - `apps/mcp` — `@clauderooms/mcp`, a stdio MCP server (M8) the host points
   Claude Desktop/Code at. `src/room-client.ts` joins a room over the WS protocol
   with a session token (testable, no MCP client needed); `src/index.ts` is thin
@@ -99,7 +105,9 @@ security in `docs/security/threat-model.md`, decisions in `docs/decisions/`.
 ## Commands
 
 `pnpm dev` · `pnpm test` · `pnpm lint` · `pnpm typecheck` · `pnpm build`
-(run all four checks before claiming anything works).
+(run all four checks before claiming anything works). `pnpm e2e` runs the
+browser suite (`apps/e2e`); run it too when you touch the web UI or the
+approval/decision flows.
 
 ## Hard rules
 

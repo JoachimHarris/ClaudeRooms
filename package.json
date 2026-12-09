@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "pnpm --parallel -r dev",
     "test": "pnpm -r test",
+    "e2e": "pnpm --filter @clauderooms/e2e e2e",
     "lint": "eslint .",
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm -r build",
