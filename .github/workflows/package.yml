@@ -1,0 +1,43 @@
+name: Package
+
+# Builds the unsigned desktop app on each OS's own runner (native modules such
+# as better-sqlite3 are built for Electron there; Windows cannot be
+# cross-built from Linux without Wine). Runs on desktop changes and on demand.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "apps/desktop/**"
+      - "apps/server/**"
+      - "apps/web/**"
+      - "packages/shared/**"
+      - ".github/workflows/package.yml"
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            script: package:linux
+            output: apps/desktop/release/*.AppImage
+          - os: windows-latest
+            script: package:win
+            output: apps/desktop/release/*.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @clauderooms/web build
+      - run: pnpm --filter @clauderooms/desktop run ${{ matrix.script }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clauderooms-${{ matrix.os }}
+          path: ${{ matrix.output }}
+          retention-days: 7

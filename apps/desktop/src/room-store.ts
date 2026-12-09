@@ -2,6 +2,7 @@ import { app, safeStorage } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { canEncryptAtRest } from "./storage-policy.js";
 
 // Durable list of the rooms this host has created (ADR-0008).
 //
@@ -55,7 +56,16 @@ export class RoomStore {
 
   /** True when the OS can encrypt at rest; false disables persistence. */
   get canPersist(): boolean {
-    return safeStorage.isEncryptionAvailable();
+    const encryptionAvailable = safeStorage.isEncryptionAvailable();
+    return canEncryptAtRest({
+      platform: process.platform,
+      encryptionAvailable,
+      // Only query the backend on Linux (the API is Linux-only), and only
+      // once encryption is reported available.
+      ...(process.platform === "linux" && encryptionAvailable
+        ? { linuxBackend: safeStorage.getSelectedStorageBackend() }
+        : {}),
+    });
   }
 
   load(): void {

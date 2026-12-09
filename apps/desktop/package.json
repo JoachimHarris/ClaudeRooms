@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "build": "node build.mjs && tsc --noEmit",
     "package": "node build.mjs && electron-builder --dir",
-    "test": "vitest run"
+    "test": "vitest run",
+    "package:linux": "node build.mjs && electron-builder --linux",
+    "package:win": "node build.mjs && electron-builder --win"
   },
   "devDependencies": {
     "@clauderooms/server": "workspace:*",

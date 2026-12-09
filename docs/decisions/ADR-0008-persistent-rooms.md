@@ -28,7 +28,10 @@ inviteToken}`. No accounts, no server-side identity, no new endpoint: the
    `safeStorage` (OS keychain-backed), file mode `0600`. If
    `safeStorage.isEncryptionAvailable()` is false, we **do not persist** and
    log it — rooms degrade to the old session-scoped behaviour. There is no
-   plaintext fallback.
+   plaintext fallback. On Linux, Chromium's `basic_text` backend (a
+   hard-coded key, used when no libsecret/KWallet keyring exists) and
+   `unknown` also count as "not available", whatever
+   `isEncryptionAvailable()` says (`storage-policy.ts`, unit-tested).
 3. **Least privilege across the preload bridge.** `listRooms` returns
    summaries with **no credentials** (that is all the rail needs).
    `openRoom(roomId)` returns the tokens for exactly one room, when the host

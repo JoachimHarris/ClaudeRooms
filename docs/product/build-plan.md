@@ -362,7 +362,20 @@ Tested in the domain (host-only, rejection keeps the original, one of two
 competing replacements wins, same-room accepted targets only), protocol, MCP
 client, export and E2E; mutation-checked.
 
+## Windows/Linux packaging ✅ (Windows: config + CI only)
+
+`electron-builder.yml` gains `linux` (dir + AppImage) and `win` (dir + per-user
+NSIS) targets, `publish: null`, and `package:linux` / `package:win` scripts. The
+Linux build was verified in a container: the unpacked app and the AppImage
+build, and the packaged app under Xvfb starts its embedded engine, serves the
+UI and creates a room (better-sqlite3 loads under Electron). Room persistence
+on Linux refuses Chromium's `basic_text` backend (hard-coded key) and
+`unknown` as well as "unavailable" (`storage-policy.ts`, unit-tested; ADR-0008).
+Windows cannot be cross-built from Linux without Wine, so the `Package`
+workflow builds both on their own runners; the Windows build is unverified
+until that workflow runs. Code signing remains open on all three OSes.
+
 ## Deferred / follow-ups
 
-PostgreSQL adapter; Windows/Linux packaging;
+PostgreSQL adapter; code signing (macOS notarization, Windows certificate);
 E2E of the packaged Electron app itself.

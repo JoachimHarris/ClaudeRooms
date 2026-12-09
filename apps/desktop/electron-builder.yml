@@ -29,6 +29,10 @@ asarUnpack:
 # the workspace node_modules keep their system-Node build for dev and tests.
 npmRebuild: true
 
+# No auto-update feed yet; without this electron-builder looks for a publish
+# target (and writes app-update.yml) on every build.
+publish: null
+
 mac:
   category: public.app-category.developer-tools
   target:
@@ -36,3 +40,25 @@ mac:
   # Local unsigned build for verification. Real signing + notarization is a
   # later slice (needs a Developer ID certificate).
   identity: null
+
+# Linux: an unpacked dir for verification plus an AppImage to hand out. Room
+# persistence needs a real keyring (libsecret or KWallet); without one the
+# store refuses to persist (storage-policy.ts) and rooms are session-only.
+linux:
+  category: Development
+  executableName: clauderooms
+  maintainer: ClaudeRooms contributors
+  target:
+    - dir
+    - AppImage
+
+# Windows: unsigned for now (code signing needs a certificate). The NSIS
+# installer is per-user, so it needs no admin rights.
+win:
+  target:
+    - dir
+    - nsis
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true

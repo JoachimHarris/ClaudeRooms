@@ -108,13 +108,20 @@ app window**. In the app: pick your repository folder, create the room, and
 copy the invitation link. Open the link in any browser (or a private window)
 to join as the collaborator.
 
-Build a standalone app (macOS arm64, unsigned for now):
+Build a standalone app (unsigned for now), on the OS you are building for:
 
 ```bash
 pnpm --filter @clauderooms/web build
-pnpm --filter @clauderooms/desktop package   # → apps/desktop/release/mac-arm64/ClaudeRooms.app
-pnpm rebuild -r better-sqlite3               # restore the dev/test native build afterwards
+pnpm --filter @clauderooms/desktop package         # macOS → release/mac-arm64/ClaudeRooms.app
+pnpm --filter @clauderooms/desktop package:linux   # Linux → release/ClaudeRooms-<version>.AppImage
+pnpm --filter @clauderooms/desktop package:win     # Windows → release/ClaudeRooms Setup <version>.exe
+pnpm rebuild -r better-sqlite3                     # restore the dev/test native build afterwards
 ```
+
+On Linux, remembered rooms need a keyring (GNOME Keyring/libsecret or
+KWallet); without one the app still works but forgets rooms on exit rather
+than store host tokens unencrypted. The `Package` workflow builds Linux and
+Windows on their own runners.
 
 To host rooms for remote guests, deploy the engine behind a TLS proxy — see
 [docs/deploy/hosted-engine.md](docs/deploy/hosted-engine.md). To wire a room

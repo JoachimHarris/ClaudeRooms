@@ -32,6 +32,14 @@ real host machine only: Claude Desktop's own config, and that the `CLAUDE.md`
 import really puts the decisions in a new session's context (not checkable in a
 cloud container, where nested Claude Code loads no `CLAUDE.md` at all).
 
+Follow-ups done alongside M8: host-only invitation regeneration (new token goes
+to the host socket only; the `invitation.regenerated` payload is strict so it
+can never carry one), decision supersession (accepting a replacement marks the
+old decision `superseded` atomically; export and MCP label it no longer in
+force), and Linux/Windows packaging targets (Linux build verified here;
+Windows builds only in the `Package` CI workflow). On Linux the room store
+also refuses the `basic_text` safeStorage backend (`storage-policy.ts`).
+
 Milestone 7 done: safe writes. ADR-0011 sets the model — Claude
 _proposes_ `{path, content}` with read-only tools and never writes; the host
 process executes on per-proposal approval, so approval-before-execution is
