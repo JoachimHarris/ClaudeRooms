@@ -31,7 +31,9 @@ here only to describe interoperability.
 - Real-time chat with presence, strict ordering, and reconnect catch-up
 - Decisions as first-class objects: propose from a message, host accepts or
   rejects — and the host's app exports them to `.clauderooms/DECISIONS.md`
-  in the repo, so future Claude sessions pick them up as context
+  in the repo. Add the line `@.clauderooms/DECISIONS.md` to your project's
+  `CLAUDE.md` and future Claude Code sessions load them as context (Claude
+  Code reads `CLAUDE.md` on its own, not other files)
 
 **Claude, under explicit control**
 

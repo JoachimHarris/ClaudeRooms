@@ -252,8 +252,10 @@ talk to rooms (post updates, read decisions), plus the optional terminal
 
 **Step 1 ✅ — decisions as a context file.** The most Claude-Code-native
 integration: a room's decisions are exported to `<repo>/.clauderooms/DECISIONS.md`
-(the `.clauderooms/` convention, alongside `.claude/`), so a future Claude
-session in the repo reads them as context the way it reads `CLAUDE.md`.
+(the `.clauderooms/` convention, alongside `.claude/`). Claude Code loads
+`CLAUDE.md` by itself but not other files, so the project's `CLAUDE.md` needs
+one import line, `@.clauderooms/DECISIONS.md`; the app never edits a user's
+`CLAUDE.md` on its own.
 `renderDecisionsMarkdown` is pure (decisions in, deterministic markdown out,
 sorted by creation time so an unchanged set re-exports byte-identical — no
 spurious diffs); `exportDecisions` writes only the one fixed path under the
@@ -281,8 +283,25 @@ the human's prompts, session start/end markers — into a room line, dropping
 tool spam and Claude's full output. It reuses `RoomClient` to post, and **exits
 0 no matter what** so a mirror failure never breaks the terminal session. The
 formatter is pure and unit-tested (5 tests); the hook config is in the README.
-_Remaining M8:_ a live Claude Desktop/Code round-trip and a live hook
-round-trip — the mechanisms are built and unit-tested.
+**Step 4 ✅ — live verification with Claude Code.** A headless `claude -p`
+session (Claude Code 2.1.340), run from a directory outside ClaudeRooms and
+configured exactly as `apps/mcp/README.md` documents, called `list_decisions`
+against a real engine, posted `Claude Code read 1 decision(s): Storage layout`
+with `post_message`, and replied with that line; the room received, in order,
+the hook's session-start marker, the mirrored prompt, the MCP post and the
+session-end marker. `process-roundtrip.test.ts` (3 tests) keeps this covered
+without a model: it starts the MCP server and the hook runner as real
+processes with the README commands, drives the server with the MCP SDK
+client, and checks hook stdout stays empty and failures still exit 0. It
+caught a real bug — `pnpm` without `--silent` prints its run header onto
+stdout, which breaks MCP's JSON-RPC and would be injected into Claude's
+context by a `UserPromptSubmit` hook — and that hooks run from the user's
+project, so the command needs `--dir`. Both are fixed in the README.
+
+_Remaining M8 (host machine only):_ Claude Desktop's own `mcpServers` config,
+and confirming in a fresh session that the `CLAUDE.md` import puts the
+decisions into context. Neither can be checked from a cloud container: a
+nested Claude Code there loads no `CLAUDE.md` at all, even a plain one.
 
 ## Browser-level E2E ✅
 

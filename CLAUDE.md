@@ -13,16 +13,24 @@ README and UI.
 Milestone 8 in progress: Claude Desktop/Code integration (additive). Step 1 is
 done: a room's decisions export to `<repo>/.clauderooms/DECISIONS.md`
 (`apps/desktop/src/decisions-export.ts`, pure renderer + fixed-path writer,
-unit-tested) so a future Claude session in the repo reads them as context like
-`CLAUDE.md`; the host re-exports on any decisions change (host + connected repo
-only). Step 2 is done: `@clauderooms/mcp` (`apps/mcp`) is a stdio MCP server the
+unit-tested); the host re-exports on any decisions change (host + connected repo
+only). Claude Code does not load that file by itself: the project's `CLAUDE.md`
+needs an `@.clauderooms/DECISIONS.md` import line (documented; the app never
+edits a user's `CLAUDE.md`). Step 2 is done: `@clauderooms/mcp` (`apps/mcp`) is a stdio MCP server the
 host points Claude Desktop/Code at (session-token auth, `list_decisions` /
 `list_messages` / `post_message`); the room logic is a testable `RoomClient`
 verified against a real engine. Pro mode is done too: a Claude Code hook runner
 (`apps/mcp/src/hook.ts` + `mirror-hook.ts`) mirrors a terminal session's
 prompts into a room, exiting 0 on any failure so it never breaks the terminal.
-Remaining M8: live Claude Desktop/Code + hook round-trips (mechanisms built +
-unit-tested).
+Verified live with Claude Code: a headless `claude -p` session used the MCP
+tools against a real engine (read an accepted decision, posted a line) while the
+hooks mirrored its start, prompt and end into the room; `apps/mcp/test/
+process-roundtrip.test.ts` runs both as real processes with the README
+commands (it caught `pnpm` printing its run header onto the MCP/hook stdout —
+the commands now use `--silent`, and `--dir` for hooks). Remaining M8, on a
+real host machine only: Claude Desktop's own config, and that the `CLAUDE.md`
+import really puts the decisions in a new session's context (not checkable in a
+cloud container, where nested Claude Code loads no `CLAUDE.md` at all).
 
 Milestone 7 done: safe writes. ADR-0011 sets the model — Claude
 _proposes_ `{path, content}` with read-only tools and never writes; the host

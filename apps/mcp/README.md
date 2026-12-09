@@ -36,7 +36,7 @@ Add an entry to the MCP servers config (Claude Desktop's `mcpServers`, or
   "mcpServers": {
     "clauderooms": {
       "command": "pnpm",
-      "args": ["--filter", "@clauderooms/mcp", "start"],
+      "args": ["--silent", "--filter", "@clauderooms/mcp", "start"],
       "cwd": "/absolute/path/to/ClaudeRooms",
       "env": {
         "CLAUDEROOMS_ENGINE_URL": "https://rooms.example.com",
@@ -49,6 +49,17 @@ Add an entry to the MCP servers config (Claude Desktop's `mcpServers`, or
 
 For a locally hosted room, use the embedded engine's URL (e.g.
 `http://127.0.0.1:3001`).
+
+**Keep `--silent`.** MCP speaks JSON-RPC over stdout, and without it `pnpm`
+prints its run header there first, which the client rejects as invalid JSON.
+With Claude Code you can add the same server from the command line:
+
+```bash
+claude mcp add clauderooms \
+  -e CLAUDEROOMS_ENGINE_URL=http://127.0.0.1:3001 \
+  -e CLAUDEROOMS_SESSION_TOKEN=<a room session token> \
+  -- pnpm --silent --dir /absolute/path/to/ClaudeRooms --filter @clauderooms/mcp start
+```
 
 ## Pro mode — mirror a terminal Claude Code session into a room
 
@@ -72,21 +83,30 @@ project's `.claude/settings.json`):
     "UserPromptSubmit": [
       {
         "hooks": [
-          { "type": "command", "command": "pnpm --filter @clauderooms/mcp mirror" }
+          {
+            "type": "command",
+            "command": "pnpm --silent --dir /absolute/path/to/ClaudeRooms --filter @clauderooms/mcp mirror"
+          }
         ]
       }
     ],
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "pnpm --filter @clauderooms/mcp mirror" }
+          {
+            "type": "command",
+            "command": "pnpm --silent --dir /absolute/path/to/ClaudeRooms --filter @clauderooms/mcp mirror"
+          }
         ]
       }
     ],
     "SessionEnd": [
       {
         "hooks": [
-          { "type": "command", "command": "pnpm --filter @clauderooms/mcp mirror" }
+          {
+            "type": "command",
+            "command": "pnpm --silent --dir /absolute/path/to/ClaudeRooms --filter @clauderooms/mcp mirror"
+          }
         ]
       }
     ]
@@ -94,9 +114,17 @@ project's `.claude/settings.json`):
 }
 ```
 
+Two details in that command matter. Claude Code runs hooks from **your
+project's** directory, so `--dir` must point at the ClaudeRooms checkout. And
+a `UserPromptSubmit` hook's stdout is added to Claude's context, so `--silent`
+keeps `pnpm`'s run header out of it; the runner itself never prints.
+
 ## Status
 
-The engine client (`room-client.ts` — auth, read decisions/messages, post) and
-the pro-mode hook formatter (`mirror-hook.ts`) are unit-tested (the former
-against a real engine). Wiring the MCP server into a live Claude Desktop/Code
-client, and a live hook round-trip, are the remaining Milestone 8 verification.
+The engine client (`room-client.ts`) and the hook formatter (`mirror-hook.ts`)
+are unit-tested, the former against a real engine.
+`test/process-roundtrip.test.ts` starts the MCP server and the hook runner as
+real processes with the commands above and drives them with the MCP SDK
+client. A live Claude Code session has used the tools and the hooks against a
+real engine (see `docs/product/build-plan.md`, M8 step 4). Claude Desktop's own
+config is the part not yet run.

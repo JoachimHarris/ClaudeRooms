@@ -3,9 +3,10 @@ import path from "node:path";
 import type { DecisionView } from "@clauderooms/shared";
 
 // Milestone 8 (additive): a room's decisions are exported to a convention file
-// in the repository, `.clauderooms/DECISIONS.md`, so a future Claude Code or
-// Claude Desktop session in the same repo picks them up as context the way it
-// reads CLAUDE.md. The host writes it locally; nothing here reaches the engine.
+// in the repository, `.clauderooms/DECISIONS.md`. Claude Code loads CLAUDE.md by
+// itself but not this file: the project's CLAUDE.md needs an
+// `@.clauderooms/DECISIONS.md` import line (documented, never written by us).
+// The host writes this file locally; nothing here reaches the engine.
 //
 // The renderer is pure (decisions in, deterministic markdown out) so it is
 // unit-testable on its own; the writer only ever touches the one fixed path.
