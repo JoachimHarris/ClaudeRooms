@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { LIMITS } from "@clauderooms/shared";
 
-export type ComposerMode = "room" | "claude" | "claude-repo" | "propose-write";
+export type ComposerMode =
+  "room" | "claude" | "claude-repo" | "claude-propose" | "propose-write";
 
 // A one-line, plain-language explanation of the selected mode, shown under the
 // composer so the modes explain themselves in place (no jargon to memorise).
@@ -10,6 +11,8 @@ const MODE_HINT: Record<ComposerMode, string> = {
   claude: "Claude answers here, but cannot see your repository — discussion only.",
   "claude-repo":
     "Claude reads repository files — the host must approve the request first.",
+  "claude-propose":
+    "Claude reads the repository and drafts file changes. The host approves the read first, then reviews and approves each proposed file before anything is written.",
   "propose-write":
     "Suggest a file change. The host reviews the exact path and contents and approves before anything is written.",
 };
@@ -65,6 +68,7 @@ export function Composer({
         <option value="room">Message the room</option>
         <option value="claude">Ask Claude — chat only</option>
         <option value="claude-repo">Ask Claude — read the repo</option>
+        <option value="claude-propose">Ask Claude — propose a change</option>
         <option value="propose-write">Propose a file change</option>
       </select>
       {isWrite && (
@@ -97,7 +101,9 @@ export function Composer({
               ? "Ask Claude explicitly — discussion only, no repository access…"
               : mode === "claude-repo"
                 ? "Ask Claude to look at the repository — the host must allow it first…"
-                : "Write a message to the room…"
+                : mode === "claude-propose"
+                  ? "Describe the change you want — Claude drafts it, the host approves each file…"
+                  : "Write a message to the room…"
         }
         onChange={(e) => setContent(e.target.value)}
         onKeyDown={(e) => {
@@ -119,7 +125,7 @@ export function Composer({
       >
         {isWrite
           ? "Propose write"
-          : mode === "claude-repo"
+          : mode === "claude-repo" || mode === "claude-propose"
             ? "Request"
             : mode === "claude"
               ? "Ask Claude"

@@ -104,6 +104,11 @@ const MIGRATIONS: string[] = [
   ALTER TABLE claude_requests ADD COLUMN write_path TEXT;
   ALTER TABLE claude_requests ADD COLUMN write_content TEXT;
   `,
+  // 4 — a write Claude proposed links back to its repository_propose request
+  // (ADR-0012): the audit trail, and how the per-request cap is enforced.
+  `
+  ALTER TABLE claude_requests ADD COLUMN source_request_id TEXT;
+  `,
 ];
 
 export type AppDatabase = Database.Database;

@@ -1,5 +1,7 @@
 import path from "node:path";
+import { LIMITS } from "@clauderooms/shared";
 import type { RepoAccessPolicy } from "./repo-access.js";
+import type { RepoWritePolicy } from "./write-access.js";
 
 // The tool-dispatch gate for repository_read (Milestone 5). It decides which
 // SDK tool calls are allowed and turns each one into a path the access policy
@@ -106,4 +108,118 @@ export function checkToolCall(
         reason: `'${toolName}' is not permitted in a repository-read request`,
       };
   }
+}
+
+// ---------------------------------------------------------------------------
+// repository_propose (ADR-0012): Claude reads with the M5 tools and may call
+// ONE extra tool, `propose_write`, which only records a proposal. Nothing in
+// this mode can write: Write/Edit/Bash stay disallowed by name, and the
+// proposal becomes a separate write request the host must approve.
+// ---------------------------------------------------------------------------
+
+/** The in-process MCP tool's full name as the SDK exposes it. */
+export const PROPOSE_WRITE_SERVER = "clauderooms";
+export const PROPOSE_WRITE_TOOL_NAME = "propose_write";
+export const PROPOSE_WRITE_TOOL = `mcp__${PROPOSE_WRITE_SERVER}__${PROPOSE_WRITE_TOOL_NAME}`;
+
+/** Built-in tools available in a propose request: exactly the read set. */
+export const REPOSITORY_PROPOSE_TOOLS = [...REPOSITORY_READ_TOOLS];
+
+/**
+ * Every tool Claude can call in a propose request, built-in or MCP. All of them
+ * go on `settings.permissions.ask` so `canUseTool` runs for each call (the M5
+ * lesson: an omitted tool can be auto-approved without the gate ever running).
+ */
+export const REPOSITORY_PROPOSE_ASK = [...REPOSITORY_PROPOSE_TOOLS, PROPOSE_WRITE_TOOL];
+
+/** Same belt-and-braces list as reads: no writing, searching or shell. */
+export const REPOSITORY_PROPOSE_DISALLOWED = [...REPOSITORY_READ_DISALLOWED];
+
+/**
+ * A proposal must fit one bridge frame: every WebSocket frame is capped at
+ * `LIMITS.maxFrameBytes` (16 KiB) before parsing, so the content is capped well
+ * below that, measured JSON-encoded (escapes and multibyte text count).
+ */
+export const MAX_PROPOSAL_JSON_BYTES = 12 * 1024;
+
+export type ProposalDecision =
+  | { allowed: true; proposal: { path: string; content: string } }
+  | { allowed: false; reason: string };
+
+/**
+ * Rules on one `propose_write` call. Fails closed. The path goes through the
+ * same `RepoWritePolicy` an approved write is applied under (containment via
+ * the real parent directory, deny-list, no symlinks, no new directories), so a
+ * proposal the host could never apply is refused up front, with a reason
+ * Claude can relay. The returned path is repo-relative and the content has the
+ * host's absolute repo path redacted — the room must never see either.
+ */
+export function checkProposal(
+  writePolicy: RepoWritePolicy,
+  input: Record<string, unknown>,
+  context: { alreadyProposed: readonly string[]; repoRoots: readonly string[] },
+): ProposalDecision {
+  const { path: candidate, content } = input;
+  if (typeof candidate !== "string" || candidate.trim() === "") {
+    return { allowed: false, reason: "the proposal had no file path" };
+  }
+  if (typeof content !== "string") {
+    return { allowed: false, reason: "the proposal had no file content" };
+  }
+  if (context.alreadyProposed.length >= LIMITS.maxWriteProposalsPerRequest) {
+    return {
+      allowed: false,
+      reason: `at most ${LIMITS.maxWriteProposalsPerRequest} file proposals per request`,
+    };
+  }
+  const redacted = redactRepoRoots(content, context.repoRoots);
+  if (Buffer.byteLength(JSON.stringify(redacted), "utf8") > MAX_PROPOSAL_JSON_BYTES) {
+    return {
+      allowed: false,
+      reason:
+        "the content is too large for a proposal (12 KiB) — propose a smaller change",
+    };
+  }
+  const decision = writePolicy.checkWrite(candidate, Buffer.byteLength(redacted, "utf8"));
+  if (!decision.allowed) return { allowed: false, reason: decision.reason };
+  if (context.alreadyProposed.includes(decision.relativePath)) {
+    return {
+      allowed: false,
+      reason: `${decision.relativePath} was already proposed in this request`,
+    };
+  }
+  return {
+    allowed: true,
+    proposal: { path: decision.relativePath, content: redacted },
+  };
+}
+
+/**
+ * The `canUseTool` gate for a propose request. Read/Glob go through the read
+ * policy exactly as in M5; `propose_write` gets an early path check (the tool
+ * handler re-checks everything before recording). Anything else is denied.
+ */
+export function checkProposeToolCall(
+  readPolicy: RepoAccessPolicy,
+  writePolicy: RepoWritePolicy,
+  toolName: string,
+  toolInput: Record<string, unknown>,
+): ToolGateDecision {
+  if (toolName === PROPOSE_WRITE_TOOL) {
+    const candidate = toolInput.path;
+    if (typeof candidate !== "string" || candidate.trim() === "") {
+      return { allowed: false, reason: "the proposal had no file path" };
+    }
+    const decision = writePolicy.checkWrite(candidate, 0);
+    return decision.allowed
+      ? { allowed: true }
+      : { allowed: false, reason: decision.reason };
+  }
+  if (REPOSITORY_PROPOSE_TOOLS.includes(toolName)) {
+    return checkToolCall(readPolicy, toolName, toolInput);
+  }
+  return {
+    allowed: false,
+    reason: `'${toolName}' is not permitted in a propose request`,
+  };
 }

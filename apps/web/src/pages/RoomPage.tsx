@@ -161,6 +161,10 @@ export function RoomPage({ roomId }: { roomId: string }) {
       sendOrWarn({ type: "claude.request", content, mode: "discussion_only" });
     } else if (mode === "claude-repo") {
       sendOrWarn({ type: "claude.request", content, mode: "repository_read" });
+    } else if (mode === "claude-propose") {
+      // Read gate first; each file Claude drafts comes back as its own write
+      // request for the host (ADR-0012). Claude never writes.
+      sendOrWarn({ type: "claude.request", content, mode: "repository_propose" });
     } else if (mode === "propose-write") {
       if (!path) return;
       // The proposal is inert until the host approves it; the request content is

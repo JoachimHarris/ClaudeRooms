@@ -240,8 +240,25 @@ host machine can write. **Accepted — verified** by `write-flow.test.ts` (6
 domain tests): parked writes don't apply; only the host approves; a rejected
 write never applies; an applied write can't be re-applied; a non-write request
 can't be marked applied; a refused write is reported failed, not silently
-succeeded. Letting Claude read + emit the proposal itself (a `propose_write`
-tool, a second read gate) remains the deferred autonomy enhancement.
+succeeded.
+
+**Step 3 ✅ — Claude proposes writes itself (ADR-0012).** A new mode,
+`repository_propose` ("Ask Claude — propose a change"), is parked for the host
+like a read. Once allowed, Claude runs with the M5 read gates unchanged plus one
+in-process MCP tool, `propose_write`, whose handler only _records_: the path is
+ruled on by `RepoWritePolicy` up front (`checkProposal`, SDK-free in
+`tool-gate.ts`), content is redacted of the host's path and capped at 12 KiB so
+it fits one bridge frame, at most 5 per request. Each recorded proposal crosses
+the bridge (`bridge.write_proposal`) and the engine parks it as its own
+`repository_write` request linked by `sourceRequestId` — accepted only while that
+propose request is running, so a collaborator or another mode cannot inject one.
+From there it is step 2 unchanged. The approval strip names Claude as the author
+of a drafted file. Verified: domain + bridge tests (`propose-flow.test.ts`, 7;
+mutation-checked), gate tests (`propose-gate.test.ts`, 11), browser E2E (read
+approval → drafted file approval → `applyWrite` once; declined read drafts
+nothing), and a live Agent SDK run against a temp repo: Claude recorded the asked
+proposal, had no Edit/Write tool, its `.env` proposal was refused by the gate
+(so `canUseTool` does fire for the MCP tool), and no file changed.
 
 ## Milestone 8 — Claude Desktop/Code integration (additive, in progress)
 

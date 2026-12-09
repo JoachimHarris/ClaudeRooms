@@ -107,6 +107,16 @@ export function registerBridgeWs(
               false,
             );
             return;
+          case "bridge.write_proposal":
+            // Not terminal, and not a write: the hub parks it as a write
+            // request, and the domain refuses it unless this request is a
+            // running repository_propose one (ADR-0012).
+            bridge.handleEvent(
+              frame.requestId,
+              { type: "write_proposal", write: frame.write },
+              false,
+            );
+            return;
           case "bridge.completed":
             bridge.handleEvent(
               frame.requestId,

@@ -101,3 +101,68 @@ test("a declined write is never applied", async () => {
   expect(await bridgeCalls(host.page, "applyWrite")).toHaveLength(0);
   await expect(timeline(host.page)).not.toContainText("Wrote scripts/evil.sh");
 });
+
+// ADR-0012: Claude drafts the change itself. Two gates — the read, then each
+// drafted file — and still nothing is written before the host approves it.
+// The fake adapter proposes one fixed file for a propose request.
+const FAKE_PROPOSAL = {
+  path: "notes/claude-proposal.md",
+  content: "# Proposal\n\nDrafted by the fake Claude adapter.\n",
+};
+
+test("Claude's drafted change needs the read approved, then the file approved", async () => {
+  await compose(guest.page, "claude-propose", "Draft a proposal note, please.");
+
+  // Gate 1: the read. The host is told a drafted file comes back separately.
+  const strip = approvals(host.page);
+  await expect(strip).toContainText(
+    "Collab wants Claude to read this repository and propose changes",
+  );
+  await expect(strip).toContainText("nothing is written without a second approval");
+  await expect(
+    approvals(guest.page).getByRole("button", { name: "Allow once" }),
+  ).toHaveCount(0);
+  await strip.getByRole("button", { name: "Allow once" }).click();
+
+  // Gate 2: the drafted file, attributed to Claude, with the exact bytes.
+  const drafted = strip.locator(".approval", {
+    hasText: "Claude proposes a file change",
+  });
+  await expect(drafted).toContainText("asked by Collab");
+  await expect(drafted.locator(".approval-write-path")).toHaveText(FAKE_PROPOSAL.path);
+  expect(await drafted.locator(".approval-write-content").textContent()).toBe(
+    FAKE_PROPOSAL.content,
+  );
+  // The guest sees the proposal too, but cannot approve it.
+  await expect(approvals(guest.page)).toContainText("Claude proposes a file change");
+  await expect(
+    approvals(guest.page).getByRole("button", { name: "Allow once" }),
+  ).toHaveCount(0);
+  // Claude's answer arrives; still nothing has been written.
+  await expect(
+    timeline(host.page).locator("article.msg.claude:not(.streaming)"),
+  ).toContainText("mode: repository_propose");
+  expect(await bridgeCalls(host.page, "applyWrite")).toHaveLength(0);
+
+  await drafted.getByRole("button", { name: "Allow once" }).click();
+  for (const page of [host.page, guest.page]) {
+    await expect(timeline(page)).toContainText(
+      `Wrote ${FAKE_PROPOSAL.path} to the repository`,
+    );
+  }
+  expect(await bridgeCalls(host.page, "applyWrite")).toEqual([
+    { method: "applyWrite", input: FAKE_PROPOSAL },
+  ]);
+});
+
+test("a declined read means Claude drafts nothing", async () => {
+  await compose(guest.page, "claude-propose", "Rewrite the README.");
+  await approvals(host.page).getByRole("button", { name: "Decline" }).click();
+  await expect(timeline(host.page)).toContainText(
+    "The host declined that repository request",
+  );
+  await host.page.waitForTimeout(800);
+  await expect(approvals(host.page)).toHaveCount(0);
+  await expect(timeline(host.page).locator("article.msg.claude")).toHaveCount(0);
+  expect(await bridgeCalls(host.page, "applyWrite")).toHaveLength(0);
+});

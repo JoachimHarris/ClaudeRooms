@@ -7,6 +7,7 @@ import {
 } from "@clauderooms/shared";
 import {
   runDiscussionOnly,
+  runRepositoryPropose,
   runRepositoryRead,
   type ClaudeRunHandle,
 } from "./claude-runner.js";
@@ -113,9 +114,23 @@ export class HostBridge {
         finish({ type: "bridge.failed", requestId, failureCode, message }),
       onRepoAccess: (files: string[]) =>
         this.send({ type: "bridge.repo_access", requestId, files }),
+      onWriteProposal: (write: { path: string; content: string }) =>
+        this.send({ type: "bridge.write_proposal", requestId, write }),
     };
 
-    if (mode === "repository_read") {
+    // A write is applied by the host UI after approval (ADR-0011) and is never
+    // a Claude run; the engine does not forward one. Refuse it if it arrives.
+    if (mode === "repository_write") {
+      finish({
+        type: "bridge.failed",
+        requestId,
+        failureCode: "INVALID_TRANSITION",
+        message: "A write is applied by the host after approval, not run by Claude.",
+      });
+      return;
+    }
+
+    if (mode === "repository_read" || mode === "repository_propose") {
       const repoPath = this.options.getRepoPath();
       if (!repoPath) {
         // A room restored after a restart has no repo path (ADR-0008). Say
@@ -129,7 +144,12 @@ export class HostBridge {
         });
         return;
       }
-      this.running.set(requestId, runRepositoryRead({ content, repoPath, events }));
+      this.running.set(
+        requestId,
+        mode === "repository_propose"
+          ? runRepositoryPropose({ content, repoPath, events })
+          : runRepositoryRead({ content, repoPath, events }),
+      );
       return;
     }
 

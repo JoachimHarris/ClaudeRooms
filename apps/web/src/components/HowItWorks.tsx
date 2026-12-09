@@ -26,7 +26,7 @@ export function HowItWorks({ open, onClose }: { open: boolean; onClose: () => vo
           host's approval first.
         </p>
 
-        <h3>The four things you can send</h3>
+        <h3>The five things you can send</h3>
         <ul className="how-list">
           <li>
             <strong>Message the room</strong> — a normal message. Claude is not involved.
@@ -39,6 +39,11 @@ export function HowItWorks({ open, onClose }: { open: boolean; onClose: () => vo
             <strong>Ask Claude — read the repo</strong> — Claude reads repository files.
             The <em>host</em> approves the request first, and the room sees exactly which
             files were read.
+          </li>
+          <li>
+            <strong>Ask Claude — propose a change</strong> — Claude reads the repository
+            and drafts file changes. The host approves the read, then reviews each drafted
+            file and approves it before it is written. Claude never writes on its own.
           </li>
           <li>
             <strong>Propose a file change</strong> — suggest a file's path and contents

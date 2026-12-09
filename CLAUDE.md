@@ -43,8 +43,16 @@ cap), SDK-free and mutation-checked. Step 2 (the flow) is done: a
 on the engine-confirmed approval the host's own desktop applies it via the
 `applyWrite` IPC (host UI only — guests can't) and reports `claude.write_result`;
 `recordWriteApplied` marks it applied only for an approved write. Verified by
-`write-flow.test.ts`. The `propose_write`-tool autonomy is the deferred
-enhancement.
+`write-flow.test.ts`. Step 3 (ADR-0012) is done: in `repository_propose` mode
+Claude reads under the M5 gates and drafts changes with an in-process MCP tool
+`propose_write` that only _records_ (path checked by `checkProposal` under
+`RepoWritePolicy`, ≤12 KiB so it fits one bridge frame, ≤5 per request); each
+proposal crosses the bridge as `bridge.write_proposal` and the engine's
+`createProposedWrite` parks it as its own `repository_write` request (only while
+its source propose request is running). Two host approvals: the read, then each
+file. **`propose_write`'s handler must never write, and Write/Edit/Bash stay
+disallowed by name** — verified live: Claude had no Edit/Write tool, a `.env`
+proposal was refused by the gate, and no file changed.
 
 Milestone 6 done: packaged app + remote guests (ADR-0009). Milestone 5
 is done — a host-approved `repository_read` lets Claude read the repo under
@@ -94,7 +102,8 @@ security in `docs/security/threat-model.md`, decisions in `docs/decisions/`.
   readable). Do not remove it.** All output is run through `redactRepoRoots`
   so the host's absolute path never reaches the engine (proven necessary —
   Claude echoed it in testing). `tool-gate.ts` is
-  kept SDK-free so the security logic is unit-testable. `src/bridge-client.ts`
+  kept SDK-free so the security logic is unit-testable (it also holds the
+  propose gate: `checkProposal` / `checkProposeToolCall`, ADR-0012). `src/bridge-client.ts`
   connects outbound to the engine. `src/room-store.ts` holds host credentials
   encrypted via `safeStorage` — **never add a plaintext fallback** (ADR-0008).
   Security posture (contextIsolation, sandbox, navigation lock) must never be

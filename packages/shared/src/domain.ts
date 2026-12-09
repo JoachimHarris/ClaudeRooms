@@ -15,6 +15,8 @@ export const LIMITS = {
   authTimeoutMs: 5000,
   inviteTtlMs: 24 * 60 * 60 * 1000,
   inviteMaxUses: 10,
+  /** Max file proposals one `repository_propose` request may produce (ADR-0012). */
+  maxWriteProposalsPerRequest: 5,
 } as const;
 
 export type RoomStatus = "open" | "ended";
@@ -28,12 +30,18 @@ export type MessageType =
  * approval is bound to that one request — never granted as a standing right.
  */
 export type ClaudeRequestMode =
-  "discussion_only" | "repository_read" | "repository_write";
+  | "discussion_only"
+  | "repository_read"
+  | "repository_write"
+  // Read the repository and propose file changes (ADR-0012). Each proposal
+  // becomes its own parked `repository_write` request.
+  | "repository_propose";
 
 /** Modes the host must approve before the request may run at all. */
 export const MODES_REQUIRING_APPROVAL: readonly ClaudeRequestMode[] = [
   "repository_read",
   "repository_write",
+  "repository_propose",
 ];
 
 export function requiresApproval(mode: ClaudeRequestMode): boolean {
@@ -89,6 +97,8 @@ export interface ClaudeRequestView {
   status: ClaudeRequestStatus;
   /** The proposed file write for a `repository_write` request; null otherwise. */
   write: { path: string; content: string } | null;
+  /** For a write Claude proposed: the `repository_propose` request it came from. */
+  sourceRequestId: string | null;
   requestedAt: string;
   startedAt: string | null;
   completedAt: string | null;

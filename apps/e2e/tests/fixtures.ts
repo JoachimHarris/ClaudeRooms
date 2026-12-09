@@ -79,7 +79,8 @@ export async function expectConnected(page: Page): Promise<void> {
   await expect(page.locator(".conn-badge")).toHaveText("Connected");
 }
 
-export type ComposerMode = "room" | "claude" | "claude-repo" | "propose-write";
+export type ComposerMode =
+  "room" | "claude" | "claude-repo" | "claude-propose" | "propose-write";
 
 export async function compose(
   page: Page,

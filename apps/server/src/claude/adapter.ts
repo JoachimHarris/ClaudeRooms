@@ -16,7 +16,10 @@ export type ClaudeAdapterEvent =
   | { type: "completed"; text: string }
   | { type: "failed"; failureCode: string; message: string }
   // Repo-relative paths Claude was allowed to open, for the room's audit.
-  | { type: "repo_access"; files: string[] };
+  | { type: "repo_access"; files: string[] }
+  // A file change Claude proposed (repository_propose, ADR-0012). Inert: the
+  // hub parks it as its own write request for the host to approve.
+  | { type: "write_proposal"; write: { path: string; content: string } };
 
 export interface ClaudeAdapter {
   submitRequest(input: ClaudeRequestInput): AsyncIterable<ClaudeAdapterEvent>;

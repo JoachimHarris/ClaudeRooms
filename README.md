@@ -49,6 +49,10 @@ here only to describe interoperability.
   _proposal_ `{path, content}` the host reviews byte-for-byte and approves
   once; only then does the host's own machine apply it, re-checked against
   the write policy. Rejected proposals never touch disk — structurally
+- **Claude drafts changes** (ADR-0012): ask Claude to propose a change and,
+  once the host allows the read, it drafts file changes with a tool that only
+  _records_ them. Each drafted file comes back as its own proposal for the host
+  to review and approve — two approvals, and still no write tool for Claude
 - The host's absolute repository path never leaves the app process — it is
   redacted even out of Claude's own answers (found and fixed by live testing)
 

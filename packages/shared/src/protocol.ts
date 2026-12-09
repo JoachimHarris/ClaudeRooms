@@ -42,6 +42,7 @@ export const claudeRequestModeSchema = z.enum([
   "discussion_only",
   "repository_read",
   "repository_write",
+  "repository_propose",
 ]);
 
 // A proposed file write (Milestone 7, ADR-0011). Carried by a
@@ -70,6 +71,8 @@ export const claudeRequestViewSchema = z.object({
   ]),
   /** The proposed write for a `repository_write` request; null otherwise. */
   write: writeProposalSchema.nullable(),
+  /** For a write Claude proposed: the `repository_propose` request it came from. */
+  sourceRequestId: z.string().uuid().nullable(),
   requestedAt: z.string(),
   startedAt: z.string().nullable(),
   completedAt: z.string().nullable(),
@@ -329,6 +332,14 @@ export const bridgeClientFrameSchema = z.discriminatedUnion("type", [
     type: z.literal("bridge.repo_access"),
     requestId: requestIdSchema,
     files: z.array(z.string().max(1024)).max(200),
+  }),
+  // A file change Claude proposed during a `repository_propose` request
+  // (ADR-0012). Inert: the engine parks it as its own write request for the
+  // host to approve, and accepts it only while that source request runs.
+  z.object({
+    type: z.literal("bridge.write_proposal"),
+    requestId: requestIdSchema,
+    write: writeProposalSchema,
   }),
   z.object({ type: z.literal("bridge.ping") }),
 ]);

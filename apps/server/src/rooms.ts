@@ -72,6 +72,7 @@ interface ClaudeRequestRow {
   approved_at: string | null;
   write_path: string | null;
   write_content: string | null;
+  source_request_id: string | null;
 }
 
 interface DecisionRow {
@@ -160,6 +161,7 @@ export class RoomService {
         row.write_path !== null && row.write_content !== null
           ? { path: row.write_path, content: row.write_content }
           : null,
+      sourceRequestId: row.source_request_id,
       requestedAt: row.requested_at,
       startedAt: row.started_at,
       completedAt: row.completed_at,
@@ -683,6 +685,82 @@ export class RoomService {
       { requestId },
       { type: "claude" },
     );
+  }
+
+  /**
+   * Turns a file change Claude proposed during a `repository_propose` request
+   * into its own `repository_write` request, parked for the host (ADR-0012).
+   *
+   * Only reachable from the host-authenticated bridge, and only while the
+   * source request is a running `repository_propose` request — so a
+   * collaborator cannot inject a proposal and no other mode can produce one.
+   * The write itself is still inert until the host approves it (ADR-0011).
+   */
+  createProposedWrite(
+    sourceRequestId: string,
+    write: { path: string; content: string },
+  ): { request: ClaudeRequestView; envelopes: ProtocolEnvelope[] } {
+    const source = this.getClaudeRequest(sourceRequestId);
+    this.requireOpenRoom(source.roomId);
+    if (source.mode !== "repository_propose") {
+      throw new DomainError(
+        "INVALID_TRANSITION",
+        "Only a propose request can produce a file proposal",
+      );
+    }
+    if (source.status !== "running") {
+      throw new DomainError(
+        "INVALID_TRANSITION",
+        `Proposals are accepted only while the request runs (status '${source.status}')`,
+      );
+    }
+    const { count } = this.db
+      .prepare(
+        "SELECT COUNT(*) AS count FROM claude_requests WHERE source_request_id = ?",
+      )
+      .get(sourceRequestId) as { count: number };
+    if (count >= LIMITS.maxWriteProposalsPerRequest) {
+      throw new DomainError(
+        "INVALID_PAYLOAD",
+        `At most ${LIMITS.maxWriteProposalsPerRequest} file proposals per request`,
+      );
+    }
+
+    const requestId = randomUUID();
+    this.db
+      .prepare(
+        `INSERT INTO claude_requests
+           (id, room_id, created_by, content, mode, status, requested_at,
+            write_path, write_content, source_request_id)
+         VALUES (?, ?, ?, ?, 'repository_write', 'awaiting_approval', ?, ?, ?, ?)`,
+      )
+      .run(
+        requestId,
+        source.roomId,
+        // Attributed to the person who asked Claude; the strip says Claude drafted it.
+        source.createdByParticipantId,
+        `Claude proposes a change to ${write.path}`,
+        now(),
+        write.path,
+        write.content,
+        sourceRequestId,
+      );
+    const request = this.getClaudeRequest(requestId);
+    const envelopes = [
+      this.appendEvent(
+        source.roomId,
+        "claude.requested",
+        { request },
+        { type: "claude" },
+      ),
+      this.appendEvent(
+        source.roomId,
+        "claude.approval_required",
+        { request },
+        { type: "system" },
+      ),
+    ];
+    return { request, envelopes };
   }
 
   /** Records the repo-relative files Claude was allowed to open (audit). */

@@ -194,6 +194,20 @@ export class RoomHub {
             );
             terminal = true;
             break;
+          case "write_proposal":
+            // Parked as its own repository_write request; nothing is written
+            // until the host approves that one (ADR-0011/0012). A refusal
+            // (wrong mode, over the cap) is dropped, never applied.
+            try {
+              const { envelopes } = this.rooms.createProposedWrite(
+                input.requestId,
+                event.write,
+              );
+              for (const envelope of envelopes) this.broadcast(input.roomId, envelope);
+            } catch {
+              /* refused by the domain rules — the proposal simply does not exist */
+            }
+            break;
           case "repo_access":
             // Durable audit event: persisted so a reconnecting client and the
             // room history both show what Claude was allowed to read.

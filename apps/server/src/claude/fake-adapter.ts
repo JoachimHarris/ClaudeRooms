@@ -7,6 +7,12 @@ import type { ClaudeAdapter, ClaudeAdapterEvent, ClaudeRequestInput } from "./ad
 const sleep = (ms: number) =>
   ms > 0 ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve();
 
+/** The change the fake adapter proposes for a `repository_propose` request. */
+export const FAKE_PROPOSAL = {
+  path: "notes/claude-proposal.md",
+  content: "# Proposal\n\nDrafted by the fake Claude adapter.\n",
+} as const;
+
 export class FakeClaudeAdapter implements ClaudeAdapter {
   private cancelled = new Set<string>();
 
@@ -26,6 +32,11 @@ export class FakeClaudeAdapter implements ClaudeAdapter {
       }
       assembled += chunk;
       yield { type: "delta", text: chunk };
+    }
+    // A propose request drafts one deterministic file change, so the whole
+    // propose → approve → write flow is exercisable without a model (ADR-0012).
+    if (input.mode === "repository_propose") {
+      yield { type: "write_proposal", write: FAKE_PROPOSAL };
     }
     yield { type: "completed", text: assembled };
   }

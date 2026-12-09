@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { clientFrameSchema, protocolEnvelopeSchema, LIMITS } from "../src/index.js";
+import {
+  bridgeClientFrameSchema,
+  clientFrameSchema,
+  protocolEnvelopeSchema,
+  LIMITS,
+} from "../src/index.js";
 
 describe("clientFrameSchema", () => {
   it("accepts a valid chat.send frame", () => {
@@ -81,5 +86,43 @@ describe("protocolEnvelopeSchema", () => {
       payload: { participantId: base.roomId },
     });
     expect(parsed.success).toBe(false);
+  });
+});
+
+describe("repository_propose (ADR-0012)", () => {
+  it("accepts a propose request from a client, without a write of its own", () => {
+    expect(
+      clientFrameSchema.safeParse({
+        type: "claude.request",
+        content: "Draft a fix",
+        mode: "repository_propose",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("validates bridge.write_proposal at the bridge boundary", () => {
+    const requestId = "00000000-0000-4000-8000-000000000000";
+    const ok = {
+      type: "bridge.write_proposal",
+      requestId,
+      write: { path: "notes/plan.md", content: "# Plan\n" },
+    };
+    expect(bridgeClientFrameSchema.safeParse(ok).success).toBe(true);
+    // No write, an empty path, a bad id, or extra shape: rejected, not coerced.
+    expect(
+      bridgeClientFrameSchema.safeParse({ type: "bridge.write_proposal", requestId })
+        .success,
+    ).toBe(false);
+    expect(
+      bridgeClientFrameSchema.safeParse({ ...ok, write: { path: "", content: "x" } })
+        .success,
+    ).toBe(false);
+    expect(bridgeClientFrameSchema.safeParse({ ...ok, requestId: "nope" }).success).toBe(
+      false,
+    );
+    expect(
+      bridgeClientFrameSchema.safeParse({ ...ok, write: { path: "a.md", content: 42 } })
+        .success,
+    ).toBe(false);
   });
 });

@@ -1,8 +1,17 @@
-import { query } from "@anthropic-ai/claude-agent-sdk";
+import { createSdkMcpServer, query, tool } from "@anthropic-ai/claude-agent-sdk";
+import { z } from "zod";
 import { RepoAccessPolicy } from "./repo-access.js";
+import { RepoWritePolicy } from "./write-access.js";
 import {
+  checkProposal,
+  checkProposeToolCall,
   checkToolCall,
+  PROPOSE_WRITE_SERVER,
+  PROPOSE_WRITE_TOOL_NAME,
   redactRepoRoots,
+  REPOSITORY_PROPOSE_ASK,
+  REPOSITORY_PROPOSE_DISALLOWED,
+  REPOSITORY_PROPOSE_TOOLS,
   REPOSITORY_READ_DISALLOWED,
   REPOSITORY_READ_TOOLS,
 } from "./tool-gate.js";
@@ -47,6 +56,9 @@ export interface ClaudeRunEvents {
   /** Repository paths Claude was actually allowed to open, relative to the
    *  repo root. Absolute paths never leave this process (ADR-0007). */
   onRepoAccess?: (files: string[]) => void;
+  /** A file change Claude proposed (repository_propose, ADR-0012). Inert:
+   *  the engine parks it as its own write request for the host. */
+  onWriteProposal?: (write: { path: string; content: string }) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -302,6 +314,203 @@ export function runDiscussionOnly(input: {
       // Stream ended without a result message.
       if (assembled) {
         input.events.onCompleted(assembled);
+      } else {
+        input.events.onFailed(
+          "CLAUDE_UNAVAILABLE",
+          "Claude ended the run without producing an answer.",
+        );
+      }
+    } catch (error) {
+      if (abort.signal.aborted) {
+        input.events.onFailed("REQUEST_CANCELLED", "Cancelled");
+        return;
+      }
+      input.events.onFailed(
+        "CLAUDE_UNAVAILABLE",
+        error instanceof Error ? error.message : "Claude run failed",
+      );
+    }
+  })();
+
+  return { cancel: () => abort.abort() };
+}
+
+// ---------------------------------------------------------------------------
+// repository_propose (ADR-0012). Every gate from repository_read stays exactly
+// as it is; the one addition is an in-process MCP tool, `propose_write`, whose
+// handler only RECORDS a proposal after `checkProposal` rules on it. There is
+// no write tool in this run: Write/Edit/Bash are disallowed by name, and each
+// proposal becomes a separate write request the host approves (ADR-0011).
+// ---------------------------------------------------------------------------
+
+const REPOSITORY_PROPOSE_PROMPT = [
+  "You are Claude, taking part in a shared ClaudeRooms session with a small",
+  "team around one of their repositories. Several people can read your",
+  "answers, and someone other than the repository's owner may be asking.",
+  "",
+  "The owner has allowed you to read this repository for THIS request and to",
+  "PROPOSE file changes. You can open files (Read) and find them (Glob). To",
+  "suggest a change, call propose_write with a repo-relative path and the",
+  "COMPLETE new content of that file. It does not write anything: each",
+  "proposal goes to the owner, who reviews the exact bytes and decides. You",
+  "cannot edit files directly, run commands, search file contents, or reach",
+  "the network.",
+  "",
+  "Propose only what was asked, one file per call, at most a few files. A",
+  "proposal must be under 12 KiB and its directory must already exist. If a",
+  "proposal or a read is refused, say so plainly. Never repeat a secret.",
+  "",
+  "Finish with a short answer saying which files you proposed and why. Name",
+  "files by their path relative to the repository root — never an absolute",
+  "filesystem path.",
+].join("\n");
+
+/**
+ * Runs an approved repository_propose request: reads under RepoAccessPolicy
+ * (as M5), proposals ruled on by `checkProposal` under RepoWritePolicy, and
+ * nothing written. Each allowed proposal is reported via `onWriteProposal`.
+ */
+export function runRepositoryPropose(input: {
+  content: string;
+  repoPath: string;
+  events: ClaudeRunEvents;
+}): ClaudeRunHandle {
+  const abort = new AbortController();
+  const readPolicy = new RepoAccessPolicy(input.repoPath);
+  const writePolicy = new RepoWritePolicy(input.repoPath);
+  const readFiles = new Set<string>();
+  const proposed: string[] = [];
+  const repoRoots = [readPolicy.repoRoot, input.repoPath];
+  const redact = (text: string) => redactRepoRoots(text, repoRoots);
+
+  // The only extra capability: record a proposal. The handler re-checks
+  // everything itself, so it stays safe even if `canUseTool` were bypassed.
+  const proposeServer = createSdkMcpServer({
+    name: PROPOSE_WRITE_SERVER,
+    version: "0.1.0",
+    tools: [
+      tool(
+        PROPOSE_WRITE_TOOL_NAME,
+        "Propose replacing (or creating) ONE repository file with the given complete content. Does not write: the repository owner reviews the exact content and decides.",
+        {
+          path: z.string().describe("File path relative to the repository root"),
+          content: z.string().describe("The complete new content of the file"),
+        },
+        async (args) => {
+          const decision = checkProposal(writePolicy, args, {
+            alreadyProposed: proposed,
+            repoRoots,
+          });
+          if (!decision.allowed) {
+            return {
+              content: [
+                {
+                  type: "text",
+                  text: `ClaudeRooms refused this proposal: ${decision.reason}`,
+                },
+              ],
+              isError: true,
+            };
+          }
+          proposed.push(decision.proposal.path);
+          input.events.onWriteProposal?.(decision.proposal);
+          return {
+            content: [
+              {
+                type: "text",
+                text: `Proposed ${decision.proposal.path}. Nothing was written; the repository owner will review it.`,
+              },
+            ],
+          };
+        },
+      ),
+    ],
+  });
+
+  void (async () => {
+    let assembled = "";
+    let started = false;
+    try {
+      const response = query({
+        prompt: input.content,
+        options: {
+          cwd: readPolicy.repoRoot,
+          abortController: abort,
+          includePartialMessages: true,
+          systemPrompt: REPOSITORY_PROPOSE_PROMPT,
+          tools: REPOSITORY_PROPOSE_TOOLS,
+          disallowedTools: REPOSITORY_PROPOSE_DISALLOWED,
+          // Only our in-process server — never .mcp.json, user or plugin MCP.
+          mcpServers: { [PROPOSE_WRITE_SERVER]: proposeServer },
+          strictMcpConfig: true,
+          // Load-bearing, as in repository_read: no settings (CLAUDE.md), no
+          // auto-approval, and EVERY callable tool on `ask` so canUseTool runs.
+          settingSources: [],
+          allowedTools: [],
+          settings: { permissions: { ask: REPOSITORY_PROPOSE_ASK } },
+          canUseTool: async (toolName, toolInput) => {
+            const decision = checkProposeToolCall(
+              readPolicy,
+              writePolicy,
+              toolName,
+              toolInput,
+            );
+            if (!decision.allowed) {
+              return {
+                behavior: "deny",
+                message: `ClaudeRooms refused this: ${decision.reason}`,
+              };
+            }
+            if (decision.recordedPath) readFiles.add(decision.recordedPath);
+            return { behavior: "allow", updatedInput: toolInput };
+          },
+        },
+      });
+
+      for await (const message of response) {
+        if (!started) {
+          started = true;
+          input.events.onStarted();
+        }
+
+        if (message.type === "stream_event") {
+          const event = message.event;
+          if (
+            event.type === "content_block_delta" &&
+            event.delta.type === "text_delta" &&
+            event.delta.text
+          ) {
+            assembled += event.delta.text;
+            input.events.onDelta(redact(event.delta.text));
+          }
+          continue;
+        }
+
+        if (message.type === "assistant" && message.error) {
+          input.events.onFailed(
+            failureCodeFor(message.error),
+            `Claude could not answer (${message.error}).`,
+          );
+          return;
+        }
+
+        if (message.type === "result") {
+          if (readFiles.size > 0) input.events.onRepoAccess?.([...readFiles].sort());
+          if (message.subtype === "success") {
+            input.events.onCompleted(redact(message.result || assembled));
+          } else {
+            input.events.onFailed(
+              "CLAUDE_UNAVAILABLE",
+              message.errors?.join("; ") || `Claude run failed (${message.subtype}).`,
+            );
+          }
+          return;
+        }
+      }
+
+      if (readFiles.size > 0) input.events.onRepoAccess?.([...readFiles].sort());
+      if (assembled) {
+        input.events.onCompleted(redact(assembled));
       } else {
         input.events.onFailed(
           "CLAUDE_UNAVAILABLE",

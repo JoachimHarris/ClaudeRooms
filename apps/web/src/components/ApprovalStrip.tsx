@@ -8,6 +8,7 @@ import type { ClaudeRequestView, ParticipantView } from "@clauderooms/shared";
 const MODE_LABEL: Record<string, string> = {
   repository_read: "read this repository",
   repository_write: "write to this repository",
+  repository_propose: "read this repository and propose changes",
 };
 
 function requesterName(
@@ -37,10 +38,19 @@ export function ApprovalStrip({
       {pending.map((request) => (
         <div key={request.id} className="approval" role="alert">
           <div className="approval-body">
-            <p className="approval-title">
-              <strong>{requesterName(request, participants)}</strong> wants Claude to{" "}
-              <strong>{MODE_LABEL[request.mode] ?? request.mode}</strong>
-            </p>
+            {request.sourceRequestId ? (
+              // Claude drafted this one (ADR-0012): say so plainly — the content
+              // came from Claude, possibly steered by what it read.
+              <p className="approval-title">
+                <strong>Claude</strong> proposes a file change, asked by{" "}
+                <strong>{requesterName(request, participants)}</strong>
+              </p>
+            ) : (
+              <p className="approval-title">
+                <strong>{requesterName(request, participants)}</strong> wants Claude to{" "}
+                <strong>{MODE_LABEL[request.mode] ?? request.mode}</strong>
+              </p>
+            )}
             {/* The request verbatim: the host approves what was actually
                 asked, not a paraphrase of it. */}
             <p className="approval-quote">{request.content}</p>
@@ -55,7 +65,9 @@ export function ApprovalStrip({
             <p className="muted small">
               {request.write
                 ? "Nothing is written until you approve, and this approves exactly this one file."
-                : "Claude has no repository access until you allow it, and this applies to this one request only."}
+                : request.mode === "repository_propose"
+                  ? "Allowing this lets Claude read the repository for this one request. Any file it drafts comes back to you separately — nothing is written without a second approval."
+                  : "Claude has no repository access until you allow it, and this applies to this one request only."}
             </p>
           </div>
           {isHost ? (
