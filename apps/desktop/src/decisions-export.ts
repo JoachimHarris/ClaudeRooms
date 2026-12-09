@@ -19,14 +19,32 @@ const STATUS_SECTIONS: ReadonlyArray<{
   heading: string;
 }> = [
   { status: "accepted", heading: "Accepted" },
+  // Kept for the record, but labelled so a reader (or Claude) never treats a
+  // replaced decision as still in force.
+  { status: "superseded", heading: "Superseded (no longer in force)" },
   { status: "rejected", heading: "Rejected" },
   { status: "proposed", heading: "Open (proposed)" },
 ];
 
-function renderDecision(decision: DecisionView): string {
+function renderDecision(
+  decision: DecisionView,
+  byId: ReadonlyMap<string, DecisionView>,
+): string {
   const lines = [`### ${decision.title}`, "", decision.statement];
   if (decision.rationale) {
     lines.push("", `_Rationale:_ ${decision.rationale}`);
+  }
+  const replacedBy = decision.supersededByDecisionId
+    ? byId.get(decision.supersededByDecisionId)
+    : undefined;
+  if (decision.status === "superseded") {
+    lines.push("", `_Replaced by:_ ${replacedBy?.title ?? "a later decision"}`);
+  }
+  const replaces = decision.supersedesDecisionId
+    ? byId.get(decision.supersedesDecisionId)
+    : undefined;
+  if (replaces && decision.status !== "rejected") {
+    lines.push("", `_Replaces:_ ${replaces.title}`);
   }
   return lines.join("\n");
 }
@@ -38,6 +56,7 @@ function renderDecision(decision: DecisionView): string {
  */
 export function renderDecisionsMarkdown(decisions: readonly DecisionView[]): string {
   const ordered = [...decisions].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const byId = new Map(ordered.map((decision) => [decision.id, decision]));
   const out: string[] = [
     "# Decisions",
     "",
@@ -49,7 +68,7 @@ export function renderDecisionsMarkdown(decisions: readonly DecisionView[]): str
     const inSection = ordered.filter((decision) => decision.status === status);
     if (inSection.length === 0) continue;
     out.push("", `## ${heading}`);
-    for (const decision of inSection) out.push("", renderDecision(decision));
+    for (const decision of inSection) out.push("", renderDecision(decision, byId));
   }
 
   if (ordered.length === 0) {

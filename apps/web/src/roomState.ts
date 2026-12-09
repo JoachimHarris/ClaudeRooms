@@ -304,14 +304,17 @@ function applyEnvelope(base: RoomState, envelope: ProtocolEnvelope): RoomState {
     }
     case "decision.proposed":
     case "decision.accepted":
-    case "decision.rejected": {
+    case "decision.rejected":
+    case "decision.superseded": {
       const { decision } = envelope.payload as { decision: DecisionView };
       const verb =
         envelope.type === "decision.proposed"
           ? "proposed"
           : envelope.type === "decision.accepted"
             ? "accepted"
-            : "rejected";
+            : envelope.type === "decision.rejected"
+              ? "rejected"
+              : "superseded";
       return pushSystem(
         {
           ...state,

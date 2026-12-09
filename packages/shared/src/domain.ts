@@ -56,7 +56,9 @@ export type ClaudeRequestStatus =
   | "completed"
   | "failed"
   | "cancelled";
-export type DecisionStatus = "proposed" | "accepted" | "rejected";
+// `superseded`: was accepted, then replaced by a later accepted decision that
+// named it in `supersedesDecisionId`. Only the host's acceptance does that.
+export type DecisionStatus = "proposed" | "accepted" | "rejected" | "superseded";
 
 export interface RoomView {
   id: string;
@@ -118,6 +120,10 @@ export interface DecisionView {
   createdByParticipantId: string;
   resolvedByParticipantId: string | null;
   sourceMessageId: string | null;
+  /** The accepted decision this one would replace once accepted. */
+  supersedesDecisionId: string | null;
+  /** Set when a later accepted decision replaced this one. */
+  supersededByDecisionId: string | null;
   createdAt: string;
   resolvedAt: string | null;
 }

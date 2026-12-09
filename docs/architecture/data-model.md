@@ -63,18 +63,23 @@ All ids are UUIDv4. Timestamps are ISO-8601 UTC strings.
 
 ## decisions
 
-| field                                            | notes                                                       |
-| ------------------------------------------------ | ----------------------------------------------------------- |
-| id                                               | PK                                                          |
-| roomId                                           | FK                                                          |
-| title / statement / rationale                    |                                                             |
-| status                                           | `proposed` → `accepted` \| `rejected` (later: `superseded`) |
-| createdByParticipantId / resolvedByParticipantId |                                                             |
-| sourceMessageId                                  | optional link to the originating message                    |
-| createdAt / resolvedAt                           |                                                             |
+| field                                            | notes                                                            |
+| ------------------------------------------------ | ---------------------------------------------------------------- |
+| id                                               | PK                                                               |
+| roomId                                           | FK                                                               |
+| title / statement / rationale                    |                                                                  |
+| status                                           | `proposed` → `accepted` \| `rejected`; `accepted` → `superseded` |
+| createdByParticipantId / resolvedByParticipantId |                                                                  |
+| sourceMessageId                                  | optional link to the originating message                         |
+| supersedesDecisionId                             | optional: the accepted decision this proposal would replace      |
+| supersededByDecisionId                           | set when a later accepted decision replaced this one             |
+| createdAt / resolvedAt                           |                                                                  |
 
-Valid transitions are enforced in `decisions.ts`; anything else is rejected
-with `INVALID_TRANSITION`.
+Valid transitions are enforced in `RoomService` (`apps/server/src/rooms.ts`);
+anything else is rejected with `INVALID_TRANSITION`. `accepted → superseded`
+happens only when the host accepts a proposal naming that decision, in the
+same transaction, and only if it is still accepted — so two competing
+replacements can never both win.
 
 ## room_events
 

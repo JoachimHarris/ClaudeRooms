@@ -62,14 +62,20 @@ participant.joined      participant.left        participant.presence_changed
 message.created         claude.requested        claude.started
 claude.delta*           claude.completed        claude.failed
 decision.proposed       decision.accepted       decision.rejected
-room.ended
+decision.superseded     invitation.regenerated  room.ended
 ```
 
 `*` ephemeral — broadcast live, not persisted, not sequenced. Reserved for
 later milestones (names fixed now so clients can be forward-compatible):
 `action.proposed/approved/rejected/started/completed/failed`,
-`bridge.connected/disconnected`, `repository.status_changed`,
-`decision.superseded`.
+`bridge.connected/disconnected`, `repository.status_changed`.
+
+`decision.propose` may carry `supersedesDecisionId` (an accepted decision in
+the same room). When the host accepts that proposal, the engine emits
+`decision.accepted` for it and then `decision.superseded` for the replaced one,
+from one transaction. `invite.regenerate` (host only) is answered with
+`invite.created` to the requesting socket alone; the room only sees
+`invitation.regenerated`, whose payload is strict and never holds a token.
 
 ## Ordering, idempotency, reconnect
 

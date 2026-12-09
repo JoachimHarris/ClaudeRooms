@@ -107,7 +107,8 @@ export class RoomClient {
     switch (envelope.type) {
       case "decision.proposed":
       case "decision.accepted":
-      case "decision.rejected": {
+      case "decision.rejected":
+      case "decision.superseded": {
         const { decision } = envelope.payload as { decision: DecisionView };
         this.decisions.set(decision.id, decision);
         break;

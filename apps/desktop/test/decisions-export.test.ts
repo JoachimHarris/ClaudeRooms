@@ -20,6 +20,8 @@ function decision(overrides: Partial<DecisionView>): DecisionView {
     createdByParticipantId: "p",
     resolvedByParticipantId: null,
     sourceMessageId: null,
+    supersedesDecisionId: null,
+    supersededByDecisionId: null,
     createdAt: "2026-01-01T00:00:00.000Z",
     resolvedAt: null,
     ...overrides,
@@ -42,6 +44,33 @@ describe("renderDecisionsMarkdown", () => {
     expect(md).toContain("_Rationale:_ monorepo");
     expect(md).toContain("## Rejected");
     expect(md).toContain("## Open (proposed)");
+  });
+
+  it("labels a superseded decision as no longer in force and links both ways", () => {
+    const md = renderDecisionsMarkdown([
+      decision({
+        id: "old",
+        title: "Store in SQLite",
+        status: "superseded",
+        supersededByDecisionId: "new",
+      }),
+      decision({
+        id: "new",
+        title: "Store in PostgreSQL",
+        status: "accepted",
+        supersedesDecisionId: "old",
+        createdAt: "2026-01-02T00:00:00.000Z",
+      }),
+    ]);
+    const accepted = md.indexOf("## Accepted");
+    const superseded = md.indexOf("## Superseded (no longer in force)");
+    expect(accepted).toBeGreaterThan(-1);
+    expect(superseded).toBeGreaterThan(accepted);
+    // The replaced decision sits under Superseded, not Accepted.
+    expect(md.indexOf("### Store in SQLite")).toBeGreaterThan(superseded);
+    expect(md.indexOf("### Store in PostgreSQL")).toBeLessThan(superseded);
+    expect(md).toContain("_Replaced by:_ Store in PostgreSQL");
+    expect(md).toContain("_Replaces:_ Store in SQLite");
   });
 
   it("is stable: same input → identical output (no spurious diffs)", () => {

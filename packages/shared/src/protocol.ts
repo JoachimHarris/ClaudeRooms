@@ -87,10 +87,12 @@ export const decisionViewSchema = z.object({
   title: z.string(),
   statement: z.string(),
   rationale: z.string().nullable(),
-  status: z.enum(["proposed", "accepted", "rejected"]),
+  status: z.enum(["proposed", "accepted", "rejected", "superseded"]),
   createdByParticipantId: z.string().uuid(),
   resolvedByParticipantId: z.string().uuid().nullable(),
   sourceMessageId: z.string().uuid().nullable(),
+  supersedesDecisionId: z.string().uuid().nullable(),
+  supersededByDecisionId: z.string().uuid().nullable(),
   createdAt: z.string(),
   resolvedAt: z.string().nullable(),
 });
@@ -149,6 +151,8 @@ export const eventPayloadSchemas = {
   "decision.proposed": z.object({ decision: decisionViewSchema }),
   "decision.accepted": z.object({ decision: decisionViewSchema }),
   "decision.rejected": z.object({ decision: decisionViewSchema }),
+  // The earlier decision, now replaced by an accepted one that named it.
+  "decision.superseded": z.object({ decision: decisionViewSchema }),
   // Audit, visible to the room: earlier invitation links stopped working. It
   // never carries the new token — that goes to the host's socket alone.
   "invitation.regenerated": z
@@ -261,6 +265,9 @@ export const clientFrameSchema = z.discriminatedUnion("type", [
     statement: z.string().min(1).max(LIMITS.maxDecisionTextLength),
     rationale: z.string().max(LIMITS.maxDecisionTextLength).optional(),
     sourceMessageId: z.string().uuid().optional(),
+    // Proposes a replacement for an accepted decision; it only takes effect
+    // when the host accepts this proposal.
+    supersedesDecisionId: z.string().uuid().optional(),
   }),
   z.object({
     type: z.literal("decision.resolve"),

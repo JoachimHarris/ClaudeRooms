@@ -27,26 +27,37 @@ const server = new McpServer({ name: "clauderooms", version: "0.1.0" });
 server.registerTool(
   "list_decisions",
   {
-    description: `Decisions recorded in the ClaudeRooms room "${room.name}" (accepted, rejected, or open proposals).`,
+    description: `Decisions recorded in the ClaudeRooms room "${room.name}" (accepted, rejected, superseded — replaced by a later accepted decision and no longer in force — or open proposals).`,
     inputSchema: {},
   },
-  async () => ({
-    content: [
-      {
-        type: "text",
-        text: JSON.stringify(
-          room.listDecisions().map((d) => ({
-            title: d.title,
-            statement: d.statement,
-            status: d.status,
-            rationale: d.rationale,
-          })),
-          null,
-          2,
-        ),
-      },
-    ],
-  }),
+  async () => {
+    const decisions = room.listDecisions();
+    const titleOf = (id: string | null) =>
+      id ? (decisions.find((d) => d.id === id)?.title ?? null) : null;
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            decisions.map((d) => ({
+              title: d.title,
+              statement: d.statement,
+              status: d.status,
+              rationale: d.rationale,
+              ...(d.status === "superseded"
+                ? { replacedBy: titleOf(d.supersededByDecisionId) }
+                : {}),
+              ...(d.status === "accepted" && d.supersedesDecisionId
+                ? { replaces: titleOf(d.supersedesDecisionId) }
+                : {}),
+            })),
+            null,
+            2,
+          ),
+        },
+      ],
+    };
+  },
 );
 
 server.registerTool(

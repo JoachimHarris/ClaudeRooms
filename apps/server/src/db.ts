@@ -109,6 +109,12 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE claude_requests ADD COLUMN source_request_id TEXT;
   `,
+  // 5 — decision supersession: a proposal may name the accepted decision it
+  // replaces; accepting it marks that one superseded (and links back).
+  `
+  ALTER TABLE decisions ADD COLUMN supersedes_decision_id TEXT;
+  ALTER TABLE decisions ADD COLUMN superseded_by TEXT;
+  `,
 ];
 
 export type AppDatabase = Database.Database;

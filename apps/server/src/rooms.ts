@@ -85,6 +85,8 @@ interface DecisionRow {
   created_by: string;
   resolved_by: string | null;
   source_message_id: string | null;
+  supersedes_decision_id: string | null;
+  superseded_by: string | null;
   created_at: string;
   resolved_at: string | null;
 }
@@ -182,6 +184,8 @@ export class RoomService {
       createdByParticipantId: row.created_by,
       resolvedByParticipantId: row.resolved_by,
       sourceMessageId: row.source_message_id,
+      supersedesDecisionId: row.supersedes_decision_id,
+      supersededByDecisionId: row.superseded_by,
       createdAt: row.created_at,
       resolvedAt: row.resolved_at,
     };
@@ -746,7 +750,7 @@ export class RoomService {
         sourceRequestId,
       );
     const request = this.getClaudeRequest(requestId);
-    const envelopes = [
+    const envelopes: ProtocolEnvelope[] = [
       this.appendEvent(
         source.roomId,
         "claude.requested",
@@ -897,15 +901,32 @@ export class RoomService {
       statement: string;
       rationale?: string;
       sourceMessageId?: string;
+      supersedesDecisionId?: string;
     },
   ): { decision: DecisionView; envelope: ProtocolEnvelope } {
     this.requireOpenRoom(participant.roomId);
+    if (input.supersedesDecisionId !== undefined) {
+      // Anyone may propose a replacement (like any proposal), but only for an
+      // accepted decision in this same room. It changes nothing until the
+      // host accepts it.
+      const target = this.findDecision(input.supersedesDecisionId);
+      if (!target || target.roomId !== participant.roomId) {
+        throw new DomainError("INVALID_PAYLOAD", "Unknown decision to supersede");
+      }
+      if (target.status !== "accepted") {
+        throw new DomainError(
+          "INVALID_TRANSITION",
+          `Only an accepted decision can be superseded (this one is '${target.status}')`,
+        );
+      }
+    }
     const id = randomUUID();
     this.db
       .prepare(
         `INSERT INTO decisions
-           (id, room_id, title, statement, rationale, status, created_by, source_message_id, created_at)
-         VALUES (?, ?, ?, ?, ?, 'proposed', ?, ?, ?)`,
+           (id, room_id, title, statement, rationale, status, created_by, source_message_id,
+            supersedes_decision_id, created_at)
+         VALUES (?, ?, ?, ?, ?, 'proposed', ?, ?, ?, ?)`,
       )
       .run(
         id,
@@ -915,6 +936,7 @@ export class RoomService {
         input.rationale ?? null,
         participant.id,
         input.sourceMessageId ?? null,
+        input.supersedesDecisionId ?? null,
         now(),
       );
     const decision = this.getDecision(id);
@@ -927,12 +949,18 @@ export class RoomService {
     return { decision, envelope };
   }
 
-  /** Only the host may resolve a decision; only `proposed` may transition. */
+  /**
+   * Only the host may resolve a decision; only `proposed` may transition.
+   * Accepting a proposal that supersedes an earlier decision marks that one
+   * `superseded` in the same transaction — refused if it is no longer
+   * accepted (e.g. another replacement won first), so two replacements can
+   * never both be accepted for one decision.
+   */
   resolveDecision(
     participant: Omit<ParticipantView, "connected">,
     decisionId: string,
     status: "accepted" | "rejected",
-  ): { decision: DecisionView; envelope: ProtocolEnvelope } {
+  ): { decision: DecisionView; envelopes: ProtocolEnvelope[] } {
     this.requireOpenRoom(participant.roomId);
     if (participant.role !== "host") {
       throw new DomainError("NOT_AUTHORIZED", "Only the host can resolve decisions");
@@ -947,19 +975,55 @@ export class RoomService {
         `Cannot resolve a decision in status '${current.status}'`,
       );
     }
-    this.db
-      .prepare(
-        "UPDATE decisions SET status = ?, resolved_by = ?, resolved_at = ? WHERE id = ?",
-      )
-      .run(status, participant.id, now(), decisionId);
+    const supersedes = status === "accepted" ? current.supersedesDecisionId : null;
+    this.db.transaction(() => {
+      const resolvedAt = now();
+      if (supersedes) {
+        const replaced = this.db
+          .prepare(
+            "UPDATE decisions SET status = 'superseded', superseded_by = ? WHERE id = ? AND room_id = ? AND status = 'accepted'",
+          )
+          .run(decisionId, supersedes, participant.roomId);
+        if (replaced.changes !== 1) {
+          throw new DomainError(
+            "INVALID_TRANSITION",
+            "The decision this one replaces is no longer accepted",
+          );
+        }
+      }
+      this.db
+        .prepare(
+          "UPDATE decisions SET status = ?, resolved_by = ?, resolved_at = ? WHERE id = ?",
+        )
+        .run(status, participant.id, resolvedAt, decisionId);
+    })();
     const decision = this.getDecision(decisionId);
-    const envelope = this.appendEvent(
-      participant.roomId,
-      status === "accepted" ? "decision.accepted" : "decision.rejected",
-      { decision },
-      { type: "human", id: participant.id },
-    );
-    return { decision, envelope };
+    const envelopes: ProtocolEnvelope[] = [
+      this.appendEvent(
+        participant.roomId,
+        status === "accepted" ? "decision.accepted" : "decision.rejected",
+        { decision },
+        { type: "human", id: participant.id },
+      ),
+    ];
+    if (supersedes) {
+      envelopes.push(
+        this.appendEvent(
+          participant.roomId,
+          "decision.superseded",
+          { decision: this.getDecision(supersedes) },
+          { type: "human", id: participant.id },
+        ),
+      );
+    }
+    return { decision, envelopes };
+  }
+
+  private findDecision(decisionId: string): DecisionView | null {
+    const row = this.db
+      .prepare("SELECT * FROM decisions WHERE id = ?")
+      .get(decisionId) as DecisionRow | undefined;
+    return row ? this.toDecisionView(row) : null;
   }
 
   getDecision(decisionId: string): DecisionView {

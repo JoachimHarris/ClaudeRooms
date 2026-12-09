@@ -197,17 +197,20 @@ export function registerWs(
               ...(frame.sourceMessageId !== undefined
                 ? { sourceMessageId: frame.sourceMessageId }
                 : {}),
+              ...(frame.supersedesDecisionId !== undefined
+                ? { supersedesDecisionId: frame.supersedesDecisionId }
+                : {}),
             });
             hub.broadcast(roomId, envelope);
             return;
           }
           case "decision.resolve": {
-            const { envelope } = rooms.resolveDecision(
+            const { envelopes } = rooms.resolveDecision(
               participant,
               frame.decisionId,
               frame.status,
             );
-            hub.broadcast(roomId, envelope);
+            for (const envelope of envelopes) hub.broadcast(roomId, envelope);
             return;
           }
           case "invite.regenerate": {

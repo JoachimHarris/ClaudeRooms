@@ -324,7 +324,7 @@ nested Claude Code there loads no `CLAUDE.md` at all, even a plain one.
 
 `apps/e2e` drives the real UI in Chromium against the real engine (fake
 Claude, in-memory DB) serving the built client, same-origin so the WS Origin
-check runs for real. 20 tests across guest entry (guest landing, first-run
+check runs for real. 21 tests across guest entry (guest landing, first-run
 intro, incomplete and forged invitations, no access without a session),
 collaboration (roles, chat never invokes Claude, explicit Ask Claude streams
 to both, room content rendered as text, reload catch-up, two-step end room),
@@ -349,7 +349,20 @@ from replayed history (`invite-regenerate.test.ts`), plus an E2E test.
 Mutation-checked: dropping the host check or adding the token to the event
 each fail a test.
 
+## Decision supersession ✅
+
+Anyone can propose a replacement for an accepted decision ("Propose
+replacement", prefilled from it); it changes nothing until the host accepts it.
+Accepting marks the old decision `superseded` in the same transaction (refused
+if it is no longer accepted), emitting `decision.accepted` then
+`decision.superseded`. The panel shows "Replaces:" / "Replaced by:", the
+DECISIONS.md export puts replaced decisions under "Superseded (no longer in
+force)", and the MCP `list_decisions` tool reports `replacedBy`/`replaces`.
+Tested in the domain (host-only, rejection keeps the original, one of two
+competing replacements wins, same-room accepted targets only), protocol, MCP
+client, export and E2E; mutation-checked.
+
 ## Deferred / follow-ups
 
-PostgreSQL adapter; decision supersession UI; Windows/Linux packaging;
+PostgreSQL adapter; Windows/Linux packaging;
 E2E of the packaged Electron app itself.

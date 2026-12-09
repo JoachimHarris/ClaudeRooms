@@ -7,6 +7,28 @@ import {
 } from "../src/index.js";
 
 describe("clientFrameSchema", () => {
+  it("lets decision.propose name a decision to supersede, as a uuid only", () => {
+    const base = { type: "decision.propose", title: "T", statement: "S" };
+    expect(clientFrameSchema.safeParse(base).success).toBe(true);
+    expect(
+      clientFrameSchema.safeParse({
+        ...base,
+        supersedesDecisionId: "1b671a64-40d5-491e-99b0-da01ff1f3341",
+      }).success,
+    ).toBe(true);
+    expect(
+      clientFrameSchema.safeParse({ ...base, supersedesDecisionId: "latest" }).success,
+    ).toBe(false);
+    // Superseding is never a resolve status a client can send directly.
+    expect(
+      clientFrameSchema.safeParse({
+        type: "decision.resolve",
+        decisionId: "1b671a64-40d5-491e-99b0-da01ff1f3341",
+        status: "superseded",
+      }).success,
+    ).toBe(false);
+  });
+
   it("accepts invite.regenerate with no fields of its own", () => {
     expect(clientFrameSchema.safeParse({ type: "invite.regenerate" }).success).toBe(true);
   });

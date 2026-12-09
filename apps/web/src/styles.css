@@ -576,7 +576,8 @@ label > textarea {
 .decision.accepted {
   border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
 }
-.decision.rejected {
+.decision.rejected,
+.decision.superseded {
   opacity: 0.65;
 }
 .decision-title {

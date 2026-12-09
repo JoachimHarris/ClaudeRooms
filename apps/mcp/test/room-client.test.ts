@@ -72,6 +72,50 @@ describe("RoomClient", () => {
     reader.close();
   });
 
+  it("follows a live supersession: the old decision turns superseded", async () => {
+    const created = await post("/api/rooms", {
+      roomName: "Supersede",
+      displayName: "Host",
+    });
+    const token = created.sessionToken as string;
+    const reader = await RoomClient.connect({ wsUrl, token });
+
+    const waitFor = async (check: () => boolean) => {
+      const deadline = Date.now() + 2000;
+      while (Date.now() < deadline && !check())
+        await new Promise((r) => setTimeout(r, 25));
+      expect(check()).toBe(true);
+    };
+    const byTitle = (title: string) =>
+      reader.listDecisions().find((d) => d.title === title);
+
+    await seedRoom(wsUrl, token, [
+      { type: "decision.propose", title: "SQLite", statement: "one file" },
+    ]);
+    await waitFor(() => byTitle("SQLite") !== undefined);
+    const oldId = byTitle("SQLite")?.id ?? "";
+    await seedRoom(wsUrl, token, [
+      { type: "decision.resolve", decisionId: oldId, status: "accepted" },
+      {
+        type: "decision.propose",
+        title: "PostgreSQL",
+        statement: "server db",
+        supersedesDecisionId: oldId,
+      },
+    ]);
+    await waitFor(() => byTitle("PostgreSQL") !== undefined);
+    await seedRoom(wsUrl, token, [
+      {
+        type: "decision.resolve",
+        decisionId: byTitle("PostgreSQL")?.id ?? "",
+        status: "accepted",
+      },
+    ]);
+    await waitFor(() => byTitle("SQLite")?.status === "superseded");
+    expect(byTitle("SQLite")?.supersededByDecisionId).toBe(byTitle("PostgreSQL")?.id);
+    reader.close();
+  });
+
   it("posts a message the engine broadcasts back", async () => {
     const created = await post("/api/rooms", { roomName: "Chat", displayName: "Host" });
     const client = await RoomClient.connect({
