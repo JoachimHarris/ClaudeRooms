@@ -149,6 +149,14 @@ export const eventPayloadSchemas = {
   "decision.proposed": z.object({ decision: decisionViewSchema }),
   "decision.accepted": z.object({ decision: decisionViewSchema }),
   "decision.rejected": z.object({ decision: decisionViewSchema }),
+  // Audit, visible to the room: earlier invitation links stopped working. It
+  // never carries the new token — that goes to the host's socket alone.
+  "invitation.regenerated": z
+    .object({
+      byParticipantId: z.string().uuid(),
+      expiresAt: z.string(),
+    })
+    .strict(),
   "room.ended": z.object({
     roomId: z.string().uuid(),
     endedByParticipantId: z.string().uuid(),
@@ -260,6 +268,9 @@ export const clientFrameSchema = z.discriminatedUnion("type", [
     status: z.enum(["accepted", "rejected"]),
   }),
   z.object({ type: z.literal("room.end") }),
+  // Host-only: revoke every open invitation and issue a new one. The new token
+  // goes back to the requesting socket alone (`invite.created`), never to the room.
+  z.object({ type: z.literal("invite.regenerate") }),
   z.object({ type: z.literal("ping") }),
 ]);
 
@@ -282,6 +293,12 @@ export const serverFrameSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("event"), event: protocolEnvelopeSchema }),
   z.object({ type: z.literal("pong") }),
+  // Direct reply to the host that asked for a new invitation; never broadcast.
+  z.object({
+    type: z.literal("invite.created"),
+    inviteToken: z.string().min(20).max(200),
+    inviteExpiresAt: z.string(),
+  }),
   z.object({
     type: z.literal("error"),
     code: errorCodeSchema,

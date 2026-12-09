@@ -73,6 +73,8 @@ function applyFrame(state: RoomState, frame: ServerFrame): RoomState {
   switch (frame.type) {
     case "pong":
       return state;
+    case "invite.created":
+      return state; // handled by the room page (credentials, not room state)
     case "error":
       return { ...state, notice: `${frame.code}: ${frame.message}` };
     case "auth.ok": {
@@ -317,6 +319,14 @@ function applyEnvelope(base: RoomState, envelope: ProtocolEnvelope): RoomState {
         },
         envelope.eventId,
         `Decision ${verb}: ${decision.title}`,
+        envelope.occurredAt,
+      );
+    }
+    case "invitation.regenerated": {
+      return pushSystem(
+        state,
+        envelope.eventId,
+        "The host issued a new invitation link — earlier links no longer work",
         envelope.occurredAt,
       );
     }

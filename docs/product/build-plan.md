@@ -324,7 +324,7 @@ nested Claude Code there loads no `CLAUDE.md` at all, even a plain one.
 
 `apps/e2e` drives the real UI in Chromium against the real engine (fake
 Claude, in-memory DB) serving the built client, same-origin so the WS Origin
-check runs for real. 17 tests across guest entry (guest landing, first-run
+check runs for real. 20 tests across guest entry (guest landing, first-run
 intro, incomplete and forged invitations, no access without a session),
 collaboration (roles, chat never invokes Claude, explicit Ask Claude streams
 to both, room content rendered as text, reload catch-up, two-step end room),
@@ -335,7 +335,21 @@ resolve, export on change). Mutation-checked: applying writes on
 `approval_required` instead of `approved` fails exactly the two write tests.
 `pnpm e2e`; its own CI job.
 
+## Invitation regeneration ✅
+
+The host can replace the room's invitation link ("New invitation link",
+two-step): `invite.regenerate` revokes every open invitation and issues a new
+one in one transaction. The new token goes back to the requesting host socket
+alone (`invite.created`); the room gets an `invitation.regenerated` event whose
+payload is `.strict()` so it can never carry a token. People already in the
+room stay in. The desktop keeps its encrypted room store in step
+(`clauderooms:update-invite`, existing rooms only). Tested: host-only, old link
+`INVITATION_REVOKED`, new link joins, token absent from every guest frame and
+from replayed history (`invite-regenerate.test.ts`), plus an E2E test.
+Mutation-checked: dropping the host check or adding the token to the event
+each fail a test.
+
 ## Deferred / follow-ups
 
 PostgreSQL adapter; decision supersession UI; Windows/Linux packaging;
-invitation regeneration; E2E of the packaged Electron app itself.
+E2E of the packaged Electron app itself.

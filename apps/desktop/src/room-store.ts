@@ -105,6 +105,17 @@ export class RoomStore {
     this.save({ ...room, lastOpenedAt: new Date().toISOString() });
   }
 
+  /**
+   * Replaces a remembered room's invitation after the host regenerated it.
+   * Only an existing room: this never creates one. Returns false if unknown.
+   */
+  updateInvite(roomId: string, inviteToken: string, inviteExpiresAt: string): boolean {
+    const room = this.get(roomId);
+    if (!room) return false;
+    this.save({ ...room, inviteToken, inviteExpiresAt });
+    return true;
+  }
+
   /** Removes a room and its credentials from disk. */
   forget(roomId: string): void {
     this.rooms = this.rooms.filter((room) => room.roomId !== roomId);

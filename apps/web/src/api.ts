@@ -67,7 +67,7 @@ export function describeApiError(error: unknown): string {
   if (error instanceof ApiError) {
     switch (error.code) {
       case "INVITATION_EXPIRED":
-        return "This invitation has expired. Ask the host for a new room.";
+        return "This invitation has expired. Ask the host for a new invitation link.";
       case "INVITATION_REVOKED":
       case "ROOM_ENDED":
         return "This room has ended or the invitation was revoked.";

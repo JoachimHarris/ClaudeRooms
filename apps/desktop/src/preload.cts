@@ -14,6 +14,11 @@ electron.contextBridge.exposeInMainWorld("clauderooms", {
     electron.ipcRenderer.invoke("clauderooms:remember-room", input),
   openRoom: (input: { roomId: string }) =>
     electron.ipcRenderer.invoke("clauderooms:open-room", input),
+  updateInvite: (input: {
+    roomId: string;
+    inviteToken: string;
+    inviteExpiresAt: string;
+  }) => electron.ipcRenderer.invoke("clauderooms:update-invite", input),
   forgetRoom: (input: { roomId: string }) =>
     electron.ipcRenderer.invoke("clauderooms:forget-room", input),
   // Hands the host session token to the main process so it can open the

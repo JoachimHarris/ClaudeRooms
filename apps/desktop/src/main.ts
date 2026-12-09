@@ -124,6 +124,24 @@ ipcMain.handle("clauderooms:open-room", async (_event, raw: unknown) => {
   };
 });
 
+const updateInviteInputSchema = z.object({
+  roomId: z.string().uuid(),
+  inviteToken: z.string().min(20).max(200),
+  inviteExpiresAt: z.string().min(1).max(64),
+});
+
+/**
+ * After the host regenerates the invitation (the engine hands the new token to
+ * the host's socket only), keep the encrypted store in step so "Copy
+ * invitation link" survives an app restart. Updates a remembered room only.
+ */
+ipcMain.handle("clauderooms:update-invite", async (_event, raw: unknown) => {
+  const parsed = updateInviteInputSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false };
+  const { roomId, inviteToken, inviteExpiresAt } = parsed.data;
+  return { ok: requireRoomStore().updateInvite(roomId, inviteToken, inviteExpiresAt) };
+});
+
 ipcMain.handle("clauderooms:forget-room", async (_event, raw: unknown) => {
   const parsed = roomIdInputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false };

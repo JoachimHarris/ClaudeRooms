@@ -1,6 +1,11 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import type { ClaudeRequestView, MessageView } from "@clauderooms/shared";
-import { resolveSession, type StoredSession } from "../session.js";
+import {
+  loadSession,
+  resolveSession,
+  saveSession,
+  type StoredSession,
+} from "../session.js";
 import { RoomConnection } from "../ws-client.js";
 import { initialRoomState, roomReducer } from "../roomState.js";
 import { navigate } from "../router.js";
@@ -36,6 +41,10 @@ export function RoomPage({ roomId }: { roomId: string }) {
   const [prefill, setPrefill] = useState<DecisionPrefill | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirmingEnd, setConfirmingEnd] = useState(false);
+  const [confirmingInvite, setConfirmingInvite] = useState(false);
+  // A regenerated invitation lives here, not in `session`: replacing `session`
+  // would tear down and re-open the room connection.
+  const [freshInvite, setFreshInvite] = useState<string | null>(null);
   const connectionRef = useRef<RoomConnection | null>(null);
   const sequenceRef = useRef(0);
   sequenceRef.current = state.lastSequence;
@@ -71,6 +80,19 @@ export function RoomPage({ roomId }: { roomId: string }) {
       getSinceSequence: () => sequenceRef.current,
       onFrame: (frame) => {
         dispatch({ type: "frame", frame });
+        // The engine sends a new invitation to this (host) socket only.
+        if (frame.type === "invite.created") {
+          const { inviteToken, inviteExpiresAt } = frame;
+          setFreshInvite(inviteToken);
+          const current = loadSession(roomId) ?? session;
+          saveSession(roomId, { ...current, inviteToken, inviteExpiresAt });
+          void window.clauderooms?.updateInvite({ roomId, inviteToken, inviteExpiresAt });
+          dispatch({
+            type: "notice",
+            text: "New invitation link ready. Earlier links no longer work.",
+          });
+          return;
+        }
         // Host-side execution (M7, ADR-0011): only the host's desktop has the
         // applyWrite bridge, and it acts only on the engine's confirmed
         // approval — so nothing writes before the host approves. The main
@@ -184,12 +206,26 @@ export function RoomPage({ roomId }: { roomId: string }) {
     setPrefill({ statement: message.content, sourceMessageId: message.id });
   }
 
+  const inviteToken = freshInvite ?? session.inviteToken ?? null;
+
   async function copyInvite() {
-    if (!session?.inviteToken) return;
-    const url = `${location.origin}/join/${roomId}#${session.inviteToken}`;
+    if (!inviteToken) return;
+    const url = `${location.origin}/join/${roomId}#${inviteToken}`;
     await navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  }
+
+  // Two-step, like ending the room: a new link cuts off everyone still holding
+  // the old one (people already in the room stay in).
+  function regenerateInvite() {
+    if (!confirmingInvite) {
+      setConfirmingInvite(true);
+      setTimeout(() => setConfirmingInvite(false), 5000);
+      return;
+    }
+    setConfirmingInvite(false);
+    sendOrWarn({ type: "invite.regenerate" });
   }
 
   // Two-step confirmation instead of window.confirm: works everywhere and
@@ -251,9 +287,18 @@ export function RoomPage({ roomId }: { roomId: string }) {
               Connect repo folder
             </button>
           )}
-          {isHost && session.inviteToken && state.room?.status === "open" && (
+          {isHost && inviteToken && state.room?.status === "open" && (
             <button className="btn small" onClick={copyInvite}>
               {copied ? "Copied ✓" : "Copy invitation link"}
+            </button>
+          )}
+          {isHost && state.room?.status === "open" && (
+            <button
+              className="btn small subtle"
+              onClick={regenerateInvite}
+              title="Issue a new invitation link; earlier links stop working"
+            >
+              {confirmingInvite ? "Really replace the link?" : "New invitation link"}
             </button>
           )}
           {isHost && state.room?.status === "open" && (

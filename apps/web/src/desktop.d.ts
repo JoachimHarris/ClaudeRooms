@@ -44,6 +44,12 @@ interface ClaudeRoomsDesktopBridge {
     inviteExpiresAt: string | null;
   }) => Promise<{ ok: boolean; persisted?: boolean; reason?: string }>;
   openRoom: (input: { roomId: string }) => Promise<DesktopRoomCredentials | null>;
+  /** Stores a regenerated invitation for a remembered room (host only). */
+  updateInvite: (input: {
+    roomId: string;
+    inviteToken: string;
+    inviteExpiresAt: string;
+  }) => Promise<{ ok: boolean }>;
   forgetRoom: (input: { roomId: string }) => Promise<{ ok: boolean }>;
   /** Lets the main process run Claude for this room (see apps/desktop). */
   startBridge: (input: {

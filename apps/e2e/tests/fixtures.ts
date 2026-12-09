@@ -48,6 +48,7 @@ async function installHostBridge(context: BrowserContext): Promise<void> {
         listRooms: record("listRooms", { canPersist: false, rooms: [] }),
         rememberRoom: record("rememberRoom", { ok: true, persisted: false }),
         openRoom: record("openRoom", null),
+        updateInvite: record("updateInvite", { ok: true }),
         forgetRoom: record("forgetRoom", { ok: true }),
         startBridge: record("startBridge", { ok: true }),
         stopBridge: record("stopBridge", { ok: true }),

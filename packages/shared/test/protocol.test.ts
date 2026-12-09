@@ -7,6 +7,10 @@ import {
 } from "../src/index.js";
 
 describe("clientFrameSchema", () => {
+  it("accepts invite.regenerate with no fields of its own", () => {
+    expect(clientFrameSchema.safeParse({ type: "invite.regenerate" }).success).toBe(true);
+  });
+
   it("accepts a valid chat.send frame", () => {
     const parsed = clientFrameSchema.safeParse({
       type: "chat.send",
@@ -76,6 +80,27 @@ describe("protocolEnvelopeSchema", () => {
       payload: { wrong: true },
     });
     expect(bad.success).toBe(false);
+  });
+
+  it("never lets invitation.regenerated carry a token", () => {
+    const payload = {
+      byParticipantId: "1b671a64-40d5-491e-99b0-da01ff1f3341",
+      expiresAt: new Date().toISOString(),
+    };
+    expect(
+      protocolEnvelopeSchema.safeParse({
+        ...base,
+        type: "invitation.regenerated",
+        payload,
+      }).success,
+    ).toBe(true);
+    expect(
+      protocolEnvelopeSchema.safeParse({
+        ...base,
+        type: "invitation.regenerated",
+        payload: { ...payload, inviteToken: "x".repeat(43) },
+      }).success,
+    ).toBe(false);
   });
 
   it("rejects unsupported protocol versions", () => {

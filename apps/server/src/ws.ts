@@ -210,6 +210,15 @@ export function registerWs(
             hub.broadcast(roomId, envelope);
             return;
           }
+          case "invite.regenerate": {
+            // Host-only (domain). The token goes to THIS socket alone; the
+            // room only learns that earlier links stopped working.
+            const { inviteToken, inviteExpiresAt, envelope } =
+              rooms.regenerateInvitation(participant);
+            send({ type: "invite.created", inviteToken, inviteExpiresAt });
+            hub.broadcast(roomId, envelope);
+            return;
+          }
           case "room.end": {
             const envelope = rooms.endRoom(participant);
             hub.broadcast(roomId, envelope);

@@ -972,6 +972,52 @@ export class RoomService {
 
   // -- lifecycle ---------------------------------------------------------------
 
+  /**
+   * Host-only. Revokes every open invitation for the room and issues a fresh
+   * one (e.g. after the 24 h expiry, or when a link went somewhere it should
+   * not). The token is returned to the caller only; the room's event says that
+   * links changed, never what the new one is.
+   */
+  regenerateInvitation(participant: Omit<ParticipantView, "connected">): {
+    inviteToken: string;
+    inviteExpiresAt: string;
+    envelope: ProtocolEnvelope;
+  } {
+    this.requireOpenRoom(participant.roomId);
+    if (participant.role !== "host") {
+      throw new DomainError("NOT_AUTHORIZED", "Only the host can issue invitations");
+    }
+    const inviteToken = generateToken();
+    const issuedAt = now();
+    const inviteExpiresAt = new Date(Date.now() + LIMITS.inviteTtlMs).toISOString();
+    this.db.transaction(() => {
+      this.db
+        .prepare(
+          "UPDATE invitations SET revoked_at = ? WHERE room_id = ? AND revoked_at IS NULL",
+        )
+        .run(issuedAt, participant.roomId);
+      this.db
+        .prepare(
+          "INSERT INTO invitations (id, room_id, token_hash, created_by, expires_at, max_uses) VALUES (?, ?, ?, ?, ?, ?)",
+        )
+        .run(
+          randomUUID(),
+          participant.roomId,
+          hashToken(inviteToken),
+          participant.id,
+          inviteExpiresAt,
+          LIMITS.inviteMaxUses,
+        );
+    })();
+    const envelope = this.appendEvent(
+      participant.roomId,
+      "invitation.regenerated",
+      { byParticipantId: participant.id, expiresAt: inviteExpiresAt },
+      { type: "human", id: participant.id },
+    );
+    return { inviteToken, inviteExpiresAt, envelope };
+  }
+
   /** Only the host may end a room. Revokes all invitations. */
   endRoom(participant: Omit<ParticipantView, "connected">): ProtocolEnvelope {
     this.requireOpenRoom(participant.roomId);
