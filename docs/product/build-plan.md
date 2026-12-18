@@ -284,6 +284,25 @@ formatter is pure and unit-tested (5 tests); the hook config is in the README.
 _Remaining M8:_ a live Claude Desktop/Code round-trip and a live hook
 round-trip — the mechanisms are built and unit-tested.
 
+## Product polish — UI/UX & brand (ADR-0012)
+
+A brand/design-system pass over `apps/web`, in four runnable phases, each kept
+`pnpm dev`-green and verified live. **Phase 0 — foundation:** a tokenised design
+system in `styles.css` (violet brand signature + indigo interactive accent, warm
+neutrals, type scale, elevation, motion), self-hosted `@fontsource` fonts
+(bundled, offline), a brand mark + wordmark (`Brand.tsx`, `favicon.svg`), restyled
+primitives. **Phase 1 — the room:** chat-style timeline with avatars
+(`Avatar.tsx`) + author grouping, a segmented composer (same `ComposerMode`
+contract), an elevated approval moment, first-class decision cards, presence
+avatars, a branded room header. **Phase 2 — onboarding & landing:** branded host
+start / guest landing / join screens and a friendlier single-source first-run
+tour. **Phase 3 — details & states:** empty states, a branded loading state, a
+toast system (`Toasts.tsx`), a `?`/Escape keyboard shortcut, and a motion pass —
+all gated by `prefers-reduced-motion`. Invariants held throughout: room content
+stays text nodes, the approval/write spine and tool gates are untouched, and
+light/dark parity is kept in sync. _Remaining:_ seeing the host "Start a session"
+screen in the packaged Electron app (verified by build, not yet driven live).
+
 ## Deferred / follow-ups
 
 Browser-level Playwright E2E; PostgreSQL adapter; decision supersession UI;

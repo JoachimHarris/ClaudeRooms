@@ -9,7 +9,8 @@ import { Timeline } from "../components/Timeline.js";
 import { Composer, type ComposerMode } from "../components/Composer.js";
 import { ApprovalStrip } from "../components/ApprovalStrip.js";
 import { DecisionsPanel, type DecisionPrefill } from "../components/DecisionsPanel.js";
-import { Wordmark } from "../components/Brand.js";
+import { Wordmark, BrandMark } from "../components/Brand.js";
+import { toast } from "../components/Toasts.js";
 import { openHelp } from "../App.js";
 
 function connectionLabel(connection: string): string {
@@ -115,7 +116,12 @@ export function RoomPage({ roomId }: { roomId: string }) {
   if (resolving) {
     return (
       <main className="centered-page">
-        <p className="muted">Opening room…</p>
+        <div className="room-loading">
+          <span className="room-loading-mark">
+            <BrandMark size={34} />
+          </span>
+          <p className="muted">Opening room…</p>
+        </div>
       </main>
     );
   }
@@ -186,6 +192,7 @@ export function RoomPage({ roomId }: { roomId: string }) {
     const url = `${location.origin}/join/${roomId}#${session.inviteToken}`;
     await navigator.clipboard.writeText(url);
     setCopied(true);
+    toast("Invitation link copied — share it with your collaborator");
     setTimeout(() => setCopied(false), 2000);
   }
 
@@ -207,10 +214,7 @@ export function RoomPage({ roomId }: { roomId: string }) {
   async function connectRepo() {
     const picked = await window.clauderooms?.pickRepo();
     if (picked) {
-      dispatch({
-        type: "notice",
-        text: `Repository connected: ${picked.repositoryName}. Claude can read it now.`,
-      });
+      toast(`Repository connected: ${picked.repositoryName}. Claude can read it now.`);
     }
   }
 

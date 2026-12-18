@@ -1465,3 +1465,122 @@ label > textarea {
   line-height: 1.45;
 }
 
+/* ============================================================
+   Phase 3 — details & states (empty, loading, toasts, motion).
+   All motion is disabled by the prefers-reduced-motion block above.
+   ============================================================ */
+
+/* Timeline empty state */
+.timeline-empty {
+  max-width: 460px;
+  margin: var(--space-6) auto var(--space-5);
+  text-align: center;
+  padding: var(--space-5);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+.timeline-empty-title {
+  margin: 0 0 var(--space-1);
+  font-weight: var(--fw-semibold);
+  font-size: var(--text-md);
+}
+
+/* Loading */
+.room-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+.room-loading-mark {
+  display: block;
+  animation: cr-pulse 1.4s var(--ease) infinite;
+}
+
+/* Toasts */
+.toasts {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-5);
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-3);
+  font-size: var(--text-sm);
+  font-weight: var(--fw-medium);
+  animation: cr-rise var(--dur) var(--ease) both;
+}
+.toast-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex-shrink: 0;
+}
+.toast.info .toast-dot {
+  background: var(--accent);
+}
+
+/* Motion: subtle entrances */
+@keyframes cr-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cr-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cr-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes cr-pulse {
+  50% {
+    opacity: 0.45;
+    transform: scale(0.94);
+  }
+}
+.msg {
+  animation: cr-rise var(--dur) var(--ease) both;
+}
+.approval {
+  animation: cr-rise var(--dur) var(--ease) both;
+}
+.modal-overlay {
+  animation: cr-fade var(--dur) var(--ease) both;
+}
+.modal-card {
+  animation: cr-pop var(--dur) var(--ease) both;
+}

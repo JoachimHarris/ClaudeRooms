@@ -4,6 +4,7 @@ import { useTheme } from "./theme.js";
 import { ThemeToggle } from "./components/ThemeToggle.js";
 import { RoomRail } from "./components/RoomRail.js";
 import { HowItWorks } from "./components/HowItWorks.js";
+import { Toasts } from "./components/Toasts.js";
 import { HomePage } from "./pages/HomePage.js";
 import { JoinPage } from "./pages/JoinPage.js";
 import { RoomPage } from "./pages/RoomPage.js";
@@ -37,7 +38,28 @@ export function App() {
     }
     const open = () => setShowIntro(true);
     document.addEventListener(HELP_EVENT, open);
-    return () => document.removeEventListener(HELP_EVENT, open);
+
+    // Keyboard: "?" opens help (when not typing), Escape closes it.
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const typing =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.isContentEditable;
+      if (e.key === "Escape") {
+        setShowIntro(false);
+        return;
+      }
+      if (e.key === "?" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setShowIntro(true);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener(HELP_EVENT, open);
+      document.removeEventListener("keydown", onKey);
+    };
   }, []);
 
   // The rail is the host's workspace shell: desktop only, and never on the
@@ -55,6 +77,7 @@ export function App() {
         {renderRoute()}
       </div>
       <HowItWorks open={showIntro} onClose={() => setShowIntro(false)} />
+      <Toasts />
     </div>
   );
 

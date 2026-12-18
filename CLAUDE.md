@@ -10,6 +10,19 @@ README and UI.
 
 ## Current stage
 
+Product polish (UI/UX) in progress: a brand/design-system pass over `apps/web`
+(ADR-0012). Done: a tokenised design system in `src/styles.css` (violet brand
+signature + indigo interactive accent — kept distinct so "Claude is involved"
+stays unmistakable), self-hosted fonts (`@fontsource` Inter + JetBrains Mono,
+bundled, no CDN), a brand mark/wordmark (`src/components/Brand.tsx`,
+`public/favicon.svg`), a chat-style timeline with avatars (`Avatar.tsx`), a
+segmented composer (same `ComposerMode` wire contract), an elevated approval
+moment, first-class decision cards, a friendlier first-run tour, and
+empty/loading/toast states + a reduced-motion-gated motion pass. Invariants held:
+no raw HTML of room content (text nodes only), the approval/write spine and tool
+gates untouched, light/dark parity. Verified live in a real room (host view, both
+themes, wide + narrow). Remaining: nothing blocking — polish continues as needed.
+
 Milestone 8 in progress: Claude Desktop/Code integration (additive). Step 1 is
 done: a room's decisions export to `<repo>/.clauderooms/DECISIONS.md`
 (`apps/desktop/src/decisions-export.ts`, pure renderer + fixed-path writer,
