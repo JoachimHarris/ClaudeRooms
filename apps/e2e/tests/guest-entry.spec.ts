@@ -8,7 +8,10 @@ import { openHostRoom, skipIntro } from "./fixtures.js";
 test("a plain browser gets the guest landing, never the host form", async ({ page }) => {
   await skipIntro(page.context());
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "ClaudeRooms" })).toBeVisible();
+  // The guest landing leads with the wordmark (not a heading) + this tagline.
+  await expect(
+    page.getByText("Multiplayer collaboration for Claude Code."),
+  ).toBeVisible();
   await expect(
     page.getByText("not affiliated with or endorsed by Anthropic"),
   ).toBeVisible();
@@ -22,7 +25,9 @@ test("the first-run intro opens once, closes, and stays closed", async ({ page }
   await intro.getByRole("button", { name: "Got it" }).click();
   await expect(intro).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "ClaudeRooms" })).toBeVisible();
+  await expect(
+    page.getByText("Multiplayer collaboration for Claude Code."),
+  ).toBeVisible();
   await expect(intro).toHaveCount(0);
 });
 

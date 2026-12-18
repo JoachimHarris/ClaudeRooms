@@ -43,7 +43,7 @@ test("host and guest share one room with the right roles", async () => {
   await expect(timeline(host.page)).toContainText("Collab joined the room");
 
   // Host-only controls are absent for the guest.
-  for (const name of ["Copy invitation link", "End room", "Connect repo folder"]) {
+  for (const name of ["Copy invite", "End room", "Connect repo folder"]) {
     await expect(guest.page.getByRole("button", { name })).toHaveCount(0);
   }
 });

@@ -81,13 +81,22 @@ export async function expectConnected(page: Page): Promise<void> {
 
 export type ComposerMode = "room" | "claude" | "claude-repo" | "propose-write";
 
+// The composer mode is a segmented radio control (not a <select>); its labels
+// map to the wire-level ComposerMode ids.
+const MODE_LABEL: Record<ComposerMode, string> = {
+  room: "Message",
+  claude: "Ask Claude",
+  "claude-repo": "Read repo",
+  "propose-write": "Propose change",
+};
+
 export async function compose(
   page: Page,
   mode: ComposerMode,
   content: string,
   writePath?: string,
 ): Promise<void> {
-  await page.locator("#composer-mode").selectOption(mode);
+  await page.getByRole("radio", { name: MODE_LABEL[mode], exact: true }).click();
   if (writePath !== undefined) {
     await page.getByLabel("File path to write").fill(writePath);
   }
@@ -117,7 +126,8 @@ export async function openHostRoom(
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Start a session" })).toBeVisible();
   await page.getByRole("button", { name: "Choose repository folder…" }).click();
-  await expect(page.locator(".repo-selected .chip")).toHaveText("demo-repo · main");
+  await expect(page.locator(".repo-selected-name")).toHaveText("demo-repo");
+  await expect(page.locator(".repo-selected-branch")).toHaveText("main");
   // The repo name pre-fills the room name; replace it to prove it stays editable.
   await expect(page.getByLabel("Room name")).toHaveValue("demo-repo");
   await page.getByLabel("Room name").fill(opts.roomName ?? "Data model review");
@@ -128,7 +138,7 @@ export async function openHostRoom(
   await expectConnected(page);
   const roomId = new URL(page.url()).pathname.split("/").pop() ?? "";
 
-  await page.getByRole("button", { name: "Copy invitation link" }).click();
+  await page.getByRole("button", { name: "Copy invite" }).click();
   await expect(page.getByRole("button", { name: "Copied ✓" })).toBeVisible();
   const inviteUrl = await page.evaluate(() => navigator.clipboard.readText());
 
@@ -150,7 +160,7 @@ export async function joinAsGuest(
   await skipIntro(context);
   const page = await context.newPage();
   await page.goto(inviteUrl);
-  await expect(page.getByRole("heading", { name: "Join room" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You're invited" })).toBeVisible();
   await page.getByLabel("Your name").fill(displayName);
   await page.getByRole("button", { name: "Join room" }).click();
   await page.waitForURL(/\/room\/[0-9a-f-]{36}$/);

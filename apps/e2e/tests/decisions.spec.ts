@@ -33,7 +33,7 @@ test("a guest proposes a decision from a message; only the host accepts it", asy
   const message = timeline(guest.page).locator("article.msg", {
     hasText: "Use one table per aggregate.",
   });
-  await message.getByRole("button", { name: "→ decision" }).click();
+  await message.getByRole("button", { name: "make a decision" }).click();
 
   const panel = decisions(guest.page);
   // The statement is prefilled from the message.
@@ -42,7 +42,7 @@ test("a guest proposes a decision from a message; only the host accepts it", asy
   await panel.getByLabel("Rationale (optional)").fill("Keeps V1 simple.");
   await panel.getByRole("button", { name: "Propose", exact: true }).click();
 
-  await expect(panel).toContainText("status: proposed");
+  await expect(panel.locator(".decision-badge.proposed")).toHaveText("Proposed");
   await expect(panel).toContainText("Waiting for the host to resolve.");
   await expect(panel.getByRole("button", { name: "Accept" })).toHaveCount(0);
 
@@ -52,8 +52,9 @@ test("a guest proposes a decision from a message; only the host accepts it", asy
   await hostPanel.getByRole("button", { name: "Accept" }).click();
 
   for (const page of [host.page, guest.page]) {
-    await expect(decisions(page)).toContainText("✓ Storage layout");
-    await expect(decisions(page)).toContainText("status: accepted");
+    const accepted = decisions(page).locator(".decision.accepted");
+    await expect(accepted.locator(".decision-badge.accepted")).toHaveText("✓ Accepted");
+    await expect(accepted).toContainText("Storage layout");
     await expect(timeline(page)).toContainText("Decision accepted: Storage layout");
   }
 
@@ -77,7 +78,8 @@ test("a rejected decision is shown as rejected to everyone", async () => {
   await panel.getByRole("button", { name: "Reject" }).click();
 
   for (const page of [host.page, guest.page]) {
-    await expect(decisions(page)).toContainText("✕ Rewrite in Rust");
-    await expect(decisions(page)).toContainText("status: rejected");
+    const rejected = decisions(page).locator(".decision.rejected");
+    await expect(rejected.locator(".decision-badge.rejected")).toHaveText("✕ Rejected");
+    await expect(rejected).toContainText("Rewrite in Rust");
   }
 });
