@@ -3,6 +3,31 @@
 // there is one source of truth for the explanation. Content only — no room
 // data — rendered as text nodes.
 
+import { BrandMark } from "./Brand.js";
+
+const MODES: { label: string; claude: boolean; body: string }[] = [
+  {
+    label: "Message",
+    claude: false,
+    body: "A normal message to the room. Claude is not involved.",
+  },
+  {
+    label: "Ask Claude",
+    claude: true,
+    body: "Claude answers in the room, but cannot see your repository — discussion only.",
+  },
+  {
+    label: "Read repo",
+    claude: true,
+    body: "Claude reads repository files. The host approves first, and the room sees exactly which files were read.",
+  },
+  {
+    label: "Propose change",
+    claude: true,
+    body: "Suggest a file's path and contents. The host reviews the exact change and approves before it is written — Claude never writes on its own.",
+  },
+];
+
 export function HowItWorks({ open, onClose }: { open: boolean; onClose: () => void }) {
   if (!open) return null;
   return (
@@ -14,8 +39,11 @@ export function HowItWorks({ open, onClose }: { open: boolean; onClose: () => vo
     >
       <div className="modal-card how-card">
         <header className="how-head">
-          <h2>How a ClaudeRooms room works</h2>
-          <button className="btn small subtle" onClick={onClose} aria-label="Close">
+          <span className="how-title">
+            <BrandMark size={24} />
+            <h2>How a room works</h2>
+          </span>
+          <button className="btn small ghost" onClick={onClose} aria-label="Close">
             ✕
           </button>
         </header>
@@ -27,32 +55,27 @@ export function HowItWorks({ open, onClose }: { open: boolean; onClose: () => vo
         </p>
 
         <h3>The four things you can send</h3>
-        <ul className="how-list">
-          <li>
-            <strong>Message the room</strong> — a normal message. Claude is not involved.
-          </li>
-          <li>
-            <strong>Ask Claude — chat only</strong> — Claude answers, but cannot see your
-            repository.
-          </li>
-          <li>
-            <strong>Ask Claude — read the repo</strong> — Claude reads repository files.
-            The <em>host</em> approves the request first, and the room sees exactly which
-            files were read.
-          </li>
-          <li>
-            <strong>Propose a file change</strong> — suggest a file's path and contents
-            (often from Claude's answer). The host reviews the exact change and approves
-            before it is written. Claude never writes on its own.
-          </li>
-        </ul>
+        <div className="how-modes">
+          {MODES.map((mode) => (
+            <div key={mode.label} className={`how-mode ${mode.claude ? "claude" : ""}`}>
+              <span className="how-mode-label">
+                {mode.claude && (
+                  <span className="mode-spark" aria-hidden="true">
+                    ✦
+                  </span>
+                )}
+                {mode.label}
+              </span>
+              <span className="how-mode-body">{mode.body}</span>
+            </div>
+          ))}
+        </div>
 
         <h3>Host vs. guest</h3>
         <ul className="how-list">
           <li>
-            The <strong>host</strong> runs the desktop app, connects the repo folder
-            (“Connect repo folder”), invites others, and approves what Claude reads or
-            writes.
+            The <strong>host</strong> runs the desktop app, connects the repo folder,
+            invites others, and approves what Claude reads or writes.
           </li>
           <li>
             A <strong>guest</strong> just opens the invitation link in a browser and joins

@@ -3,6 +3,7 @@ import { createRoom, describeApiError } from "../api.js";
 import { navigate } from "../router.js";
 import { saveSession } from "../session.js";
 import { openHelp } from "../App.js";
+import { Wordmark } from "../components/Brand.js";
 
 interface PickedRepo {
   repositoryName: string;
@@ -85,7 +86,7 @@ function HostHome() {
     <main className="centered-page">
       <div className="landing">
         <div className="landing-head">
-          <h1>Start a session</h1>
+          <Wordmark size={19} />
           <button
             className="btn small subtle"
             type="button"
@@ -95,24 +96,36 @@ function HostHome() {
             ? Help
           </button>
         </div>
+        <h1 className="landing-title">Start a session</h1>
         <p className="muted small">
           Pick the repository you are working on, then invite your collaborator.
         </p>
-        <div className="stack" style={{ marginTop: "16px" }}>
+        <div className="stack" style={{ marginTop: "var(--space-5)" }}>
           <div className="repo-picker">
             {repo ? (
-              <p className="repo-selected">
-                <span className="chip">
-                  {repo.repositoryName}
-                  {repo.branchName ? ` · ${repo.branchName}` : ""}
+              <div className="repo-selected">
+                <span className="repo-selected-icon" aria-hidden="true">
+                  ✓
+                </span>
+                <span className="repo-selected-meta">
+                  <span className="repo-selected-name">{repo.repositoryName}</span>
+                  {repo.branchName && (
+                    <span className="repo-selected-branch">{repo.branchName}</span>
+                  )}
                 </span>
                 <button className="link-btn" type="button" onClick={pickRepo}>
-                  change
+                  Change
                 </button>
-              </p>
+              </div>
             ) : (
-              <button className="btn" type="button" onClick={pickRepo}>
-                Choose repository folder…
+              <button className="repo-choose" type="button" onClick={pickRepo}>
+                <span className="repo-choose-glyph" aria-hidden="true">
+                  ⌁
+                </span>
+                <span>
+                  <strong>Choose repository folder…</strong>
+                  <span className="muted small">The repo this room is about</span>
+                </span>
               </button>
             )}
           </div>
@@ -142,7 +155,7 @@ function HostHome() {
                 {error}
               </p>
             )}
-            <button className="btn primary" type="submit" disabled={busy}>
+            <button className="btn primary btn-block" type="submit" disabled={busy}>
               {busy ? "Creating…" : "Create room"}
             </button>
           </form>
@@ -156,8 +169,10 @@ function GuestLanding() {
   return (
     <main className="centered-page">
       <div className="landing">
-        <h1>ClaudeRooms</h1>
-        <p className="tagline">Multiplayer collaboration for Claude Code.</p>
+        <Wordmark size={26} />
+        <p className="tagline" style={{ marginTop: "var(--space-3)" }}>
+          Multiplayer collaboration for Claude Code.
+        </p>
         <p className="muted small">
           Pre-alpha · local-first · not affiliated with or endorsed by Anthropic
         </p>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { describeApiError, joinRoom } from "../api.js";
 import { saveSession } from "../session.js";
+import { Wordmark } from "../components/Brand.js";
 
 export function JoinPage({ roomId }: { roomId: string }) {
   // The invitation token travels in the URL fragment so it never appears in
@@ -49,9 +50,19 @@ export function JoinPage({ roomId }: { roomId: string }) {
   return (
     <main className="centered-page">
       <div className="landing">
-        <h1>Join room</h1>
-        <p className="muted">You have been invited to a ClaudeRooms session.</p>
-        <form onSubmit={onSubmit} className="stack">
+        <div className="landing-head">
+          <Wordmark size={19} />
+        </div>
+        <h1 className="landing-title">You're invited</h1>
+        <p className="muted">
+          Join the ClaudeRooms session — pick a name and you're in. No install, no repo
+          access.
+        </p>
+        <form
+          onSubmit={onSubmit}
+          className="stack"
+          style={{ marginTop: "var(--space-4)" }}
+        >
           <label>
             Your name
             <input
@@ -68,7 +79,7 @@ export function JoinPage({ roomId }: { roomId: string }) {
               {error}
             </p>
           )}
-          <button className="btn primary" type="submit" disabled={busy}>
+          <button className="btn primary btn-block" type="submit" disabled={busy}>
             {busy ? "Joining…" : "Join room"}
           </button>
         </form>
