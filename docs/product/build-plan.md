@@ -284,6 +284,21 @@ formatter is pure and unit-tested (5 tests); the hook config is in the README.
 _Remaining M8:_ a live Claude Desktop/Code round-trip and a live hook
 round-trip — the mechanisms are built and unit-tested.
 
+## Browser-level E2E ✅
+
+`apps/e2e` drives the real UI in Chromium against the real engine (fake
+Claude, in-memory DB) serving the built client, same-origin so the WS Origin
+check runs for real. 17 tests across guest entry (guest landing, first-run
+intro, incomplete and forged invitations, no access without a session),
+collaboration (roles, chat never invokes Claude, explicit Ask Claude streams
+to both, room content rendered as text, reload catch-up, two-step end room),
+approvals (reads and writes wait for the host, the guest cannot approve, the
+exact write bytes are shown, `applyWrite` runs once and only after approval,
+declines never apply) and decisions (propose from a message, host-only
+resolve, export on change). Mutation-checked: applying writes on
+`approval_required` instead of `approved` fails exactly the two write tests.
+`pnpm e2e`; its own CI job.
+
 ## Product polish — UI/UX & brand (ADR-0012)
 
 A brand/design-system pass over `apps/web`, in four runnable phases, each kept
@@ -305,5 +320,5 @@ screen in the packaged Electron app (verified by build, not yet driven live).
 
 ## Deferred / follow-ups
 
-Browser-level Playwright E2E; PostgreSQL adapter; decision supersession UI;
-Windows/Linux packaging; invitation regeneration.
+PostgreSQL adapter; decision supersession UI; Windows/Linux packaging;
+invitation regeneration; E2E of the packaged Electron app itself.

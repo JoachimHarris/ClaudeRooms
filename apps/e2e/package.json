@@ -1,0 +1,16 @@
+{
+  "name": "@clauderooms/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser-level end-to-end tests: real engine (fake Claude) + the built web client in Chromium.",
+  "scripts": {
+    "e2e": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^20.17.10",
+    "typescript": "^5.7.2"
+  }
+}

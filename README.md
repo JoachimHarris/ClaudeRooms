@@ -120,6 +120,8 @@ Development commands:
 ```bash
 pnpm dev        # engine (:3001) + web (:5173) + the desktop app window
 pnpm test       # unit + integration + E2E-flow + security tests
+pnpm e2e        # browser E2E (Playwright + Chromium; first run:
+                #   pnpm --filter @clauderooms/e2e exec playwright install chromium)
 pnpm lint
 pnpm typecheck
 pnpm build

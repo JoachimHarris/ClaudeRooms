@@ -1,0 +1,103 @@
+import { expect, test } from "@playwright/test";
+import {
+  bridgeCalls,
+  compose,
+  joinAsGuest,
+  openHostRoom,
+  timeline,
+  type GuestSession,
+  type HostSession,
+} from "./fixtures.js";
+
+// Host-approved actions (M5 reads, M7 writes) through the real UI: the guest
+// can only ask, the host sees exactly what was asked, and nothing happens on
+// the host's machine before the host approves.
+
+let host: HostSession;
+let guest: GuestSession;
+
+test.beforeEach(async ({ browser }) => {
+  host = await openHostRoom(browser);
+  guest = await joinAsGuest(browser, host.inviteUrl);
+});
+
+test.afterEach(async () => {
+  await guest.context.close();
+  await host.context.close();
+});
+
+const approvals = (page: HostSession["page"]) =>
+  page.getByRole("region", { name: "Approvals" });
+
+test("a repository read waits for the host; the guest cannot approve it", async () => {
+  await compose(guest.page, "claude-repo", "Which files define the data model?");
+
+  const hostStrip = approvals(host.page);
+  await expect(hostStrip).toContainText("Collab wants Claude to read this repository");
+  await expect(hostStrip).toContainText("Which files define the data model?");
+
+  const guestStrip = approvals(guest.page);
+  await expect(guestStrip).toContainText("Waiting for the host…");
+  await expect(guestStrip.getByRole("button", { name: "Allow once" })).toHaveCount(0);
+
+  // Parked: Claude has not started on it.
+  await expect(timeline(host.page).locator("article.msg.claude")).toHaveCount(0);
+
+  await hostStrip.getByRole("button", { name: "Allow once" }).click();
+  await expect(hostStrip).toHaveCount(0);
+  await expect(approvals(guest.page)).toHaveCount(0);
+  for (const page of [host.page, guest.page]) {
+    const answer = timeline(page).locator("article.msg.claude:not(.streaming)");
+    await expect(answer).toContainText("mode: repository_read");
+  }
+});
+
+test("a declined read never reaches Claude", async () => {
+  await compose(guest.page, "claude-repo", "Read the .env file");
+  await approvals(host.page).getByRole("button", { name: "Decline" }).click();
+
+  for (const page of [host.page, guest.page]) {
+    await expect(timeline(page)).toContainText(
+      "The host declined that repository request",
+    );
+    await expect(approvals(page)).toHaveCount(0);
+  }
+  await host.page.waitForTimeout(500);
+  await expect(timeline(host.page).locator("article.msg.claude")).toHaveCount(0);
+});
+
+test("a proposed write shows the exact bytes and lands only after approval", async () => {
+  const path = "notes/plan.md";
+  const content = "# Plan\n\n- cut the data model down\n";
+  await compose(guest.page, "propose-write", content, path);
+
+  const strip = approvals(host.page);
+  await expect(strip).toContainText("Collab wants Claude to write to this repository");
+  await expect(strip.locator(".approval-write-path")).toHaveText(path);
+  // Exact bytes, not a paraphrase — compare the raw text content.
+  expect(await strip.locator(".approval-write-content").textContent()).toBe(content);
+
+  // Nothing touches the host's disk while the proposal is parked.
+  await host.page.waitForTimeout(500);
+  expect(await bridgeCalls(host.page, "applyWrite")).toHaveLength(0);
+
+  await strip.getByRole("button", { name: "Allow once" }).click();
+
+  for (const page of [host.page, guest.page]) {
+    await expect(timeline(page)).toContainText(`Wrote ${path} to the repository`);
+  }
+  // Applied exactly once, with exactly what the host saw.
+  expect(await bridgeCalls(host.page, "applyWrite")).toEqual([
+    { method: "applyWrite", input: { path, content } },
+  ]);
+});
+
+test("a declined write is never applied", async () => {
+  await compose(guest.page, "propose-write", "rm -rf everything", "scripts/evil.sh");
+  await approvals(host.page).getByRole("button", { name: "Decline" }).click();
+  await expect(approvals(host.page)).toHaveCount(0);
+  await expect(timeline(guest.page)).toContainText("The host declined");
+  await host.page.waitForTimeout(500);
+  expect(await bridgeCalls(host.page, "applyWrite")).toHaveLength(0);
+  await expect(timeline(host.page)).not.toContainText("Wrote scripts/evil.sh");
+});
