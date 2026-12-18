@@ -1,5 +1,6 @@
 import type { ParticipantView } from "@clauderooms/shared";
 import type { ClaudeStatus } from "../roomState.js";
+import { Avatar } from "./Avatar.js";
 
 export function ParticipantsList({
   participants,
@@ -12,14 +13,17 @@ export function ParticipantsList({
 }) {
   return (
     <nav className="panel" aria-label="Participants">
-      <h2 className="panel-title">Participants</h2>
+      <h2 className="panel-title">In the room</h2>
       <ul className="participant-list">
         {participants.map((participant) => (
           <li key={participant.id}>
-            <span
-              className={`presence-dot ${participant.connected ? "on" : "off"}`}
-              aria-hidden="true"
-            />
+            <span className="participant-avatar">
+              <Avatar name={participant.displayName} seed={participant.id} size={28} />
+              <span
+                className={`presence-dot ${participant.connected ? "on" : "off"}`}
+                aria-hidden="true"
+              />
+            </span>
             <span className="participant-name">
               {participant.displayName}
               {participant.id === selfId ? " (you)" : ""}
@@ -28,10 +32,13 @@ export function ParticipantsList({
           </li>
         ))}
         <li>
-          <span
-            className={`presence-dot ${claudeStatus === "ready" ? "idle" : "on"}`}
-            aria-hidden="true"
-          />
+          <span className="participant-avatar">
+            <Avatar name="Claude" variant="claude" size={28} />
+            <span
+              className={`presence-dot ${claudeStatus === "ready" ? "idle" : "on"}`}
+              aria-hidden="true"
+            />
+          </span>
           <span className="participant-name">Claude</span>
           <span className="role-badge claude">
             {claudeStatus === "ready"

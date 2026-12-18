@@ -1036,3 +1036,312 @@ label > textarea {
   color: var(--claude);
 }
 
+/* ============================================================
+   Phase 1 — the room (core). New classes + overrides of the
+   earlier flat styles (later in the cascade = these win).
+   ============================================================ */
+
+/* Avatars (components/Avatar.tsx) */
+.avatar {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 9px;
+  font-weight: var(--fw-semibold);
+  line-height: 1;
+  overflow: hidden;
+  background: hsl(var(--h, 250) 60% 90%);
+  color: hsl(var(--h, 250) 42% 32%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .avatar {
+    background: hsl(var(--h, 250) 30% 24%);
+    color: hsl(var(--h, 250) 68% 80%);
+  }
+}
+:root[data-theme="dark"] .avatar {
+  background: hsl(var(--h, 250) 30% 24%);
+  color: hsl(var(--h, 250) 68% 80%);
+}
+.avatar-claude {
+  background: transparent;
+}
+.avatar-system {
+  background: var(--surface-3);
+  color: var(--text-faint);
+  font-size: 15px;
+}
+
+/* Chat-style message rows (components/Timeline.tsx) */
+.msg {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  align-items: start;
+}
+.msg.grouped {
+  margin-top: var(--space-1);
+}
+.msg.claude,
+.msg.claude-request {
+  background: transparent;
+  border-color: transparent;
+}
+.msg-gutter {
+  width: 34px;
+}
+.msg-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.msg-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-bottom: 2px;
+}
+.msg-author {
+  font-weight: var(--fw-semibold);
+  font-size: var(--text-sm);
+}
+.msg-time {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+.msg-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.msg.claude .msg-body,
+.msg.claude-request .msg-body {
+  align-self: flex-start;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--claude-soft);
+  border: 1px solid color-mix(in srgb, var(--claude) 18%, transparent);
+}
+.msg.claude .msg-body {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.msg.claude-request .msg-body {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.msg-action {
+  align-self: flex-start;
+  margin-top: 2px;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.msg:hover .msg-action,
+.msg-action:focus-visible {
+  opacity: 1;
+}
+
+.system-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.system-time {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+/* Composer: segmented modes + input row (components/Composer.tsx) */
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: stretch;
+  flex-wrap: nowrap;
+}
+.composer-modes {
+  display: inline-flex;
+  gap: 3px;
+  align-self: flex-start;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px;
+}
+.mode-chip {
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--fw-medium);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition:
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+.mode-chip:hover:not(:disabled) {
+  color: var(--text);
+}
+.mode-chip.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+}
+.mode-chip.claude.active {
+  color: var(--claude);
+}
+.mode-spark {
+  font-size: 10px;
+  color: var(--claude);
+  opacity: 0.7;
+}
+.composer-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-end;
+}
+.composer textarea {
+  resize: none;
+  flex: 1;
+}
+.composer-send {
+  flex-shrink: 0;
+}
+.composer-hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.composer-kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 4px;
+  color: var(--text-faint);
+}
+
+/* Room header + shell */
+.room-header {
+  box-shadow: var(--shadow-1);
+  z-index: 1;
+}
+.room-identity {
+  align-items: center;
+}
+.room-brand {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.room-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+.room-name {
+  font-size: var(--text-lg);
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.01em;
+}
+.repo-chip {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+.conversation {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+}
+
+/* Participants: avatar with a presence badge */
+.participant-list li {
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+}
+.participant-avatar {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.participant-avatar .presence-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--surface);
+}
+.participant-name {
+  font-size: var(--text-sm);
+}
+.role-badge {
+  font-weight: var(--fw-medium);
+}
+
+/* Decisions: first-class cards */
+.decision {
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  box-shadow: var(--shadow-1);
+  background: var(--surface);
+}
+.decision.rejected {
+  box-shadow: none;
+}
+.decision-head {
+  margin: 0 0 var(--space-2);
+}
+.decision-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.decision-badge.proposed {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, var(--surface));
+}
+.decision-badge.accepted {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 14%, var(--surface));
+}
+.decision-badge.rejected {
+  color: var(--text-muted);
+  background: var(--surface-2);
+}
+.decision-title {
+  font-size: var(--text-md);
+}
+.decision-rationale {
+  margin-top: var(--space-1);
+}
+
+/* Approval: an elevated moment, not a flat strip */
+.approval {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+  border-width: 1px;
+  background: color-mix(in srgb, var(--warn) 6%, var(--surface));
+}
+.approval-title {
+  font-size: var(--text-md);
+}
+

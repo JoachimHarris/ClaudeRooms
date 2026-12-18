@@ -3,6 +3,15 @@ import { LIMITS } from "@clauderooms/shared";
 
 export type ComposerMode = "room" | "claude" | "claude-repo" | "propose-write";
 
+// The four modes as a self-explaining segmented control. Order and ids are the
+// wire contract (RoomPage.send switches on these) — labels are presentation.
+const MODES: { id: ComposerMode; label: string; tone: "room" | "claude" }[] = [
+  { id: "room", label: "Message", tone: "room" },
+  { id: "claude", label: "Ask Claude", tone: "claude" },
+  { id: "claude-repo", label: "Read repo", tone: "claude" },
+  { id: "propose-write", label: "Propose change", tone: "claude" },
+];
+
 // A one-line, plain-language explanation of the selected mode, shown under the
 // composer so the modes explain themselves in place (no jargon to memorise).
 const MODE_HINT: Record<ComposerMode, string> = {
@@ -26,6 +35,7 @@ export function Composer({
   const [writePath, setWritePath] = useState("");
 
   const isWrite = mode === "propose-write";
+  const isClaude = mode.startsWith("claude");
 
   function submit() {
     if (disabled) return;
@@ -46,27 +56,33 @@ export function Composer({
 
   return (
     <form
-      className="composer"
+      className={`composer ${isClaude ? "is-claude" : ""}`}
       onSubmit={(e) => {
         e.preventDefault();
         submit();
       }}
     >
-      <label className="visually-hidden" htmlFor="composer-mode">
-        Message mode
-      </label>
-      <select
-        id="composer-mode"
-        className={`mode-select ${mode.startsWith("claude") ? "claude" : "room"}`}
-        value={mode}
-        onChange={(e) => setMode(e.target.value as ComposerMode)}
-        disabled={disabled}
-      >
-        <option value="room">Message the room</option>
-        <option value="claude">Ask Claude — chat only</option>
-        <option value="claude-repo">Ask Claude — read the repo</option>
-        <option value="propose-write">Propose a file change</option>
-      </select>
+      <div className="composer-modes" role="radiogroup" aria-label="Message mode">
+        {MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            role="radio"
+            aria-checked={mode === m.id}
+            className={`mode-chip ${m.tone} ${mode === m.id ? "active" : ""}`}
+            onClick={() => setMode(m.id)}
+            disabled={disabled}
+          >
+            {m.tone === "claude" && (
+              <span className="mode-spark" aria-hidden="true">
+                ✦
+              </span>
+            )}
+            {m.label}
+          </button>
+        ))}
+      </div>
+
       {isWrite && (
         <input
           id="composer-write-path"
@@ -79,54 +95,57 @@ export function Composer({
           disabled={disabled}
         />
       )}
-      <label className="visually-hidden" htmlFor="composer-input">
-        {isWrite
-          ? "File contents"
-          : mode.startsWith("claude")
-            ? "Ask Claude"
-            : "Message the room"}
-      </label>
-      <textarea
-        id="composer-input"
-        value={content}
-        maxLength={isWrite ? 1_000_000 : LIMITS.maxMessageLength}
-        placeholder={
-          isWrite
-            ? "File contents to write — the host reviews this before it lands…"
-            : mode === "claude"
-              ? "Ask Claude explicitly — discussion only, no repository access…"
-              : mode === "claude-repo"
-                ? "Ask Claude to look at the repository — the host must allow it first…"
-                : "Write a message to the room…"
-        }
-        onChange={(e) => setContent(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !isWrite) {
-            e.preventDefault();
-            submit();
+
+      <div className="composer-row">
+        <label className="visually-hidden" htmlFor="composer-input">
+          {isWrite ? "File contents" : isClaude ? "Ask Claude" : "Message the room"}
+        </label>
+        <textarea
+          id="composer-input"
+          value={content}
+          maxLength={isWrite ? 1_000_000 : LIMITS.maxMessageLength}
+          placeholder={
+            isWrite
+              ? "File contents to write — the host reviews this before it lands…"
+              : mode === "claude"
+                ? "Ask Claude explicitly — discussion only, no repository access…"
+                : mode === "claude-repo"
+                  ? "Ask Claude to look at the repository — the host must allow it first…"
+                  : "Write a message to the room…"
           }
-        }}
-        rows={isWrite ? 4 : 2}
-        disabled={disabled}
-      />
-      <button
-        className={`btn ${mode === "room" ? "primary" : "claude-btn"}`}
-        type="submit"
-        disabled={
-          disabled ||
-          (isWrite ? writePath.trim().length === 0 : content.trim().length === 0)
-        }
-      >
-        {isWrite
-          ? "Propose write"
-          : mode === "claude-repo"
-            ? "Request"
-            : mode === "claude"
-              ? "Ask Claude"
-              : "Send"}
-      </button>
+          onChange={(e) => setContent(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !isWrite) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+          rows={isWrite ? 5 : 2}
+          disabled={disabled}
+        />
+        <button
+          className={`btn ${mode === "room" ? "primary" : "claude-btn"} composer-send`}
+          type="submit"
+          disabled={
+            disabled ||
+            (isWrite ? writePath.trim().length === 0 : content.trim().length === 0)
+          }
+        >
+          {isWrite
+            ? "Propose"
+            : mode === "claude-repo"
+              ? "Request"
+              : mode === "claude"
+                ? "Ask"
+                : "Send"}
+        </button>
+      </div>
+
       {/* Self-explaining: what the selected mode does, in plain language. */}
-      <p className="composer-hint">{MODE_HINT[mode]}</p>
+      <p className="composer-hint">
+        {!isWrite && mode === "room" && <span className="composer-kbd">Enter ↵</span>}
+        {MODE_HINT[mode]}
+      </p>
     </form>
   );
 }

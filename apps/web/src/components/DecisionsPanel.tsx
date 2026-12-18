@@ -72,10 +72,14 @@ export function DecisionsPanel({
 
       {proposed.map((decision) => (
         <div key={decision.id} className="decision proposed">
+          <p className="decision-head">
+            <span className="decision-badge proposed">Proposed</span>
+          </p>
           <p className="decision-title">{decision.title}</p>
           <p className="decision-statement">{decision.statement}</p>
-          {decision.rationale && <p className="muted small">{decision.rationale}</p>}
-          <p className="muted small">status: proposed</p>
+          {decision.rationale && (
+            <p className="muted small decision-rationale">{decision.rationale}</p>
+          )}
           {isHost && !disabled && (
             <p className="decision-actions">
               <button
@@ -98,11 +102,13 @@ export function DecisionsPanel({
 
       {resolved.map((decision) => (
         <div key={decision.id} className={`decision ${decision.status}`}>
-          <p className="decision-title">
-            {decision.status === "accepted" ? "✓" : "✕"} {decision.title}
+          <p className="decision-head">
+            <span className={`decision-badge ${decision.status}`}>
+              {decision.status === "accepted" ? "✓ Accepted" : "✕ Rejected"}
+            </span>
           </p>
+          <p className="decision-title">{decision.title}</p>
           <p className="decision-statement">{decision.statement}</p>
-          <p className="muted small">status: {decision.status}</p>
         </div>
       ))}
 

@@ -9,6 +9,7 @@ import { Timeline } from "../components/Timeline.js";
 import { Composer, type ComposerMode } from "../components/Composer.js";
 import { ApprovalStrip } from "../components/ApprovalStrip.js";
 import { DecisionsPanel, type DecisionPrefill } from "../components/DecisionsPanel.js";
+import { Wordmark } from "../components/Brand.js";
 import { openHelp } from "../App.js";
 
 function connectionLabel(connection: string): string {
@@ -217,10 +218,13 @@ export function RoomPage({ roomId }: { roomId: string }) {
     <div className="room-layout">
       <header className="room-header">
         <div className="room-identity">
-          <span className="wordmark">ClaudeRooms</span>
+          <span className="room-brand">
+            <Wordmark size={14} />
+          </span>
+          <span className="room-divider" aria-hidden="true" />
           <h1 className="room-name">{state.room?.name ?? "…"}</h1>
           {state.room?.repositoryName && (
-            <span className="chip">
+            <span className="chip repo-chip">
               {state.room.repositoryName}
               {state.room.branchName ? ` · ${state.room.branchName}` : ""}
             </span>
@@ -249,7 +253,7 @@ export function RoomPage({ roomId }: { roomId: string }) {
           )}
           {isHost && session.inviteToken && state.room?.status === "open" && (
             <button className="btn small" onClick={copyInvite}>
-              {copied ? "Copied ✓" : "Copy invitation link"}
+              {copied ? "Copied ✓" : "Copy invite"}
             </button>
           )}
           {isHost && state.room?.status === "open" && (
