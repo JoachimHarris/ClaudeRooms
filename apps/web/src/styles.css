@@ -1,35 +1,89 @@
-/* Design tokens — calm, technical, restrained.
+/* Design tokens — ClaudeRooms brand system (ADR-0012).
+   Distinct identity: violet is the brand signature (wordmark, hero, Claude),
+   while a confident indigo stays the generic interactive accent — keeping
+   "Claude is involved" visually unmistakable (its own security story).
    Light is the default; dark is applied when the OS prefers it (unless the
    user forced light) or when data-theme="dark" is stamped on <html>. Keep
    the two dark blocks below in sync. */
 :root {
-  --bg: #f6f7f8;
+  /* Neutrals — a barely-warm violet-tinted grey so surfaces feel designed,
+     not sterile. */
+  --bg: #f6f6f9;
   --surface: #ffffff;
-  --surface-2: #eef0f2;
-  --border: #d8dce0;
-  --text: #1c2126;
-  --text-muted: #5b6672;
-  --accent: #2f6feb;
-  --accent-hover: #2559c4;
-  --accent-soft: #e8f0fe;
+  --surface-2: #f1f1f6;
+  --surface-3: #e8e8f0;
+  --border: #e4e4ec;
+  --border-strong: #d2d2de;
+  --text: #19191f;
+  --text-muted: #63636f;
+  --text-faint: #9a9aa6;
+
+  /* Indigo — generic interactive accent. */
+  --accent: #4457e8;
+  --accent-hover: #3647d2;
+  --accent-soft: #ebeefc;
   --on-accent: #ffffff;
-  --claude: #7a5af5;
-  --claude-hover: #6446d8;
-  --claude-soft: #f1edfe;
+
+  /* Violet — the brand signature + everything "Claude". */
+  --claude: #7c5cfc;
+  --claude-hover: #6a46ef;
+  --claude-strong: #5b3fd6;
+  --claude-soft: #f2edfe;
+
+  /* Semantic */
   --ok: #1a7f37;
   --warn: #b35c00;
   --danger: #c0392b;
   --notice-bg: #fdf3f2;
   --notice-border: #f0c4bf;
-  --radius: 6px;
+
+  /* Elevation */
+  --shadow-1: 0 1px 2px rgb(24 24 48 / 6%), 0 1px 1px rgb(24 24 48 / 4%);
+  --shadow-2: 0 4px 14px rgb(24 24 48 / 9%), 0 2px 5px rgb(24 24 48 / 5%);
+  --shadow-3: 0 16px 40px rgb(24 24 48 / 16%), 0 5px 14px rgb(24 24 48 / 9%);
+  --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+  --ring-claude: 0 0 0 3px color-mix(in srgb, var(--claude) 30%, transparent);
+
+  /* Radii — softer than before. */
+  --radius-sm: 6px;
+  --radius: 9px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  /* Typography */
   --font-body:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 26px;
+  --text-3xl: 34px;
+  --fw-normal: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* Spacing */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 320ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+
   color-scheme: light;
 }
 
@@ -38,47 +92,61 @@
    same values on purpose; edit both together. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #14171a;
-    --surface: #1c2126;
-    --surface-2: #262b31;
-    --border: #333a42;
-    --text: #e6e9ec;
-    --text-muted: #9aa4ad;
-    --accent: #5b8def;
-    --accent-hover: #6f9df2;
-    --accent-soft: #1e2b45;
-    --on-accent: #0d1117;
+    --bg: #0f0f14;
+    --surface: #16161d;
+    --surface-2: #1d1d26;
+    --surface-3: #262630;
+    --border: #2b2b37;
+    --border-strong: #3a3a48;
+    --text: #e9e9ef;
+    --text-muted: #a0a0ad;
+    --text-faint: #6f6f7d;
+    --accent: #6f8bff;
+    --accent-hover: #88a0ff;
+    --accent-soft: #1b2340;
+    --on-accent: #0b0b10;
     --claude: #a98bff;
-    --claude-hover: #b99dff;
-    --claude-soft: #2a2440;
+    --claude-hover: #bba3ff;
+    --claude-strong: #8f6cff;
+    --claude-soft: #231d3b;
     --ok: #3fb950;
-    --warn: #d29922;
+    --warn: #d6a228;
     --danger: #f0776d;
     --notice-bg: #2a1c1c;
     --notice-border: #5c2e2b;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 40%), 0 1px 1px rgb(0 0 0 / 28%);
+    --shadow-2: 0 4px 14px rgb(0 0 0 / 48%), 0 2px 5px rgb(0 0 0 / 34%);
+    --shadow-3: 0 16px 40px rgb(0 0 0 / 60%), 0 5px 14px rgb(0 0 0 / 42%);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #14171a;
-  --surface: #1c2126;
-  --surface-2: #262b31;
-  --border: #333a42;
-  --text: #e6e9ec;
-  --text-muted: #9aa4ad;
-  --accent: #5b8def;
-  --accent-hover: #6f9df2;
-  --accent-soft: #1e2b45;
-  --on-accent: #0d1117;
+  --bg: #0f0f14;
+  --surface: #16161d;
+  --surface-2: #1d1d26;
+  --surface-3: #262630;
+  --border: #2b2b37;
+  --border-strong: #3a3a48;
+  --text: #e9e9ef;
+  --text-muted: #a0a0ad;
+  --text-faint: #6f6f7d;
+  --accent: #6f8bff;
+  --accent-hover: #88a0ff;
+  --accent-soft: #1b2340;
+  --on-accent: #0b0b10;
   --claude: #a98bff;
-  --claude-hover: #b99dff;
-  --claude-soft: #2a2440;
+  --claude-hover: #bba3ff;
+  --claude-strong: #8f6cff;
+  --claude-soft: #231d3b;
   --ok: #3fb950;
-  --warn: #d29922;
+  --warn: #d6a228;
   --danger: #f0776d;
   --notice-bg: #2a1c1c;
   --notice-border: #5c2e2b;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 40%), 0 1px 1px rgb(0 0 0 / 28%);
+  --shadow-2: 0 4px 14px rgb(0 0 0 / 48%), 0 2px 5px rgb(0 0 0 / 34%);
+  --shadow-3: 0 16px 40px rgb(0 0 0 / 60%), 0 5px 14px rgb(0 0 0 / 42%);
   color-scheme: dark;
 }
 
@@ -95,15 +163,20 @@ body,
 
 body {
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: var(--text-base);
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
 }
 
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+  border-radius: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -142,43 +215,77 @@ body {
 /* Buttons & inputs */
 .btn {
   font: inherit;
-  padding: 6px 12px;
-  border: 1px solid var(--border);
+  font-weight: var(--fw-medium);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 7px 14px;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
+  white-space: nowrap;
+  box-shadow: var(--shadow-1);
+  transition:
+    background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
 }
 .btn:hover:not(:disabled) {
   background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(0.5px);
 }
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
+  box-shadow: none;
 }
 .btn.primary {
   background: var(--accent);
-  border-color: var(--accent);
+  border-color: transparent;
   color: var(--on-accent);
+  box-shadow:
+    var(--shadow-1),
+    0 1px 0 rgb(255 255 255 / 12%) inset;
 }
 .btn.primary:hover:not(:disabled) {
   background: var(--accent-hover);
 }
 .btn.claude-btn {
   background: var(--claude);
-  border-color: var(--claude);
-  color: var(--on-accent);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow:
+    var(--shadow-1),
+    0 1px 0 rgb(255 255 255 / 14%) inset;
 }
 .btn.claude-btn:hover:not(:disabled) {
   background: var(--claude-hover);
 }
 .btn.danger {
   color: var(--danger);
-  border-color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+}
+.btn.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+}
+.btn.ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.btn.ghost:hover:not(:disabled) {
+  background: var(--surface-2);
 }
 .btn.small {
-  padding: 3px 9px;
-  font-size: 13px;
+  padding: 4px 10px;
+  font-size: var(--text-sm);
 }
 .btn.subtle {
   color: var(--text-muted);
@@ -186,12 +293,18 @@ body {
 
 .link-btn {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-xs);
+  font-weight: var(--fw-medium);
   border: none;
   background: none;
   color: var(--accent);
   cursor: pointer;
   padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  transition: color var(--dur-fast) var(--ease);
+}
+.link-btn:hover {
+  color: var(--accent-hover);
 }
 
 input,
@@ -200,10 +313,24 @@ select {
   font: inherit;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  padding: 6px 8px;
+  padding: 8px 11px;
   width: 100%;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-faint);
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--ring);
 }
 
 label {
@@ -239,19 +366,23 @@ label > textarea {
   padding: var(--space-5);
 }
 .landing {
-  width: min(420px, 100%);
+  width: min(440px, 100%);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-2);
 }
 .landing h1 {
-  margin: 0 0 var(--space-1);
-  font-size: 22px;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-2xl);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.02em;
 }
 .tagline {
   margin: 0;
   color: var(--text-muted);
+  font-size: var(--text-md);
 }
 .landing form {
   margin: var(--space-4) 0;
@@ -344,15 +475,17 @@ label > textarea {
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
   overflow-y: auto;
+  box-shadow: var(--shadow-1);
 }
 .panel-title {
-  font-size: 12px;
+  font-size: var(--text-xs);
+  font-weight: var(--fw-semibold);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
+  letter-spacing: 0.07em;
+  color: var(--text-faint);
   margin: 0 0 var(--space-3);
 }
 
@@ -512,12 +645,14 @@ label > textarea {
   font-size: 13px;
 }
 .chip {
-  font-size: 11px;
-  padding: 0 6px;
+  font-size: var(--text-xs);
+  font-weight: var(--fw-medium);
+  padding: 1px 8px;
   border-radius: 999px;
-  background: var(--surface);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--text-muted);
+  white-space: nowrap;
 }
 .chip.claude-chip {
   color: var(--claude);
@@ -880,3 +1015,24 @@ label > textarea {
   justify-content: space-between;
   gap: var(--space-3);
 }
+
+/* Brand mark + wordmark (ADR-0012) */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.brand-mark {
+  display: block;
+  flex-shrink: 0;
+}
+.brand-word {
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.02em;
+  color: var(--text);
+  line-height: 1;
+}
+.brand-word-accent {
+  color: var(--claude);
+}
+
